@@ -19,7 +19,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _schoolId = TextEditingController();
-  String? _idStatus;
+  String _role = 'student'; // what the person says they are; the school ID decides for real
   bool _signUp = false;
   bool _busy = false;
   bool _hide = true;
@@ -42,6 +42,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         if (!signedIn) _toast('Almost there! Check your email to confirm your account, then sign in.');
       } else {
         await repo.signIn(_email.text, _password.text);
+        // The account's real role comes from its school ID. If it differs from the choice above, say so.
+        final real = (await repo.profile())?.role;
+        if ((real == 'student' || real == 'teacher') && real != _role) {
+          _toast(
+            real == 'teacher'
+                ? 'This is a teacher account, so you will see the teacher dashboard.'
+                : 'This is a student account, so you will see the student home.',
+          );
+        }
       }
     } on AuthException catch (e) {
       _toast(e.message);
@@ -105,6 +114,33 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          Text(
+                            'I am a',
+                            style: TextStyle(color: p.inkSoft, fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _RoleCard(
+                                  sprite: 'backpack',
+                                  label: 'Student',
+                                  selected: _role == 'student',
+                                  onTap: () => setState(() => _role = 'student'),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: _RoleCard(
+                                  sprite: 'apple',
+                                  label: 'Teacher',
+                                  selected: _role == 'teacher',
+                                  onTap: () => setState(() => _role = 'teacher'),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
                           if (_signUp) ...[
                             TextField(
                               controller: _name,
@@ -139,7 +175,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             const SizedBox(height: 12),
                             SchoolIdField(
                               controller: _schoolId,
-                              onStatus: (s) => setState(() => _idStatus = s),
+                              onStatus: (s) => setState(() {
+                                // The ID decides the role, so the highlighted choice follows it.
+                                if (s == 'student' || s == 'teacher') _role = s!;
+                              }),
                               onSubmitted: _submit,
                             ),
                           ],
@@ -154,8 +193,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   )
                                 : Text(
                                     _signUp
-                                        ? (_idStatus == 'teacher' ? 'Create teacher account' : 'Create account')
-                                        : 'Start studying',
+                                        ? (_role == 'teacher' ? 'Create teacher account' : 'Create student account')
+                                        : (_role == 'teacher' ? 'Sign in as teacher' : 'Start studying'),
                                   ),
                           ),
                           const SizedBox(height: 10),
@@ -175,6 +214,68 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Student" / "Teacher" choice. The selected card gets a thick coloured border, a tinted fill
+/// and a check mark, so it is obvious which one is picked.
+class _RoleCard extends StatelessWidget {
+  const _RoleCard({required this.sprite, required this.label, required this.selected, required this.onTap});
+  final String sprite;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+          decoration: BoxDecoration(
+            color: selected ? p.tint(0) : p.paper,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: selected ? p.primary : p.border, width: selected ? 3 : 1.5),
+            boxShadow: selected
+                ? [BoxShadow(color: p.primary.withValues(alpha: 0.35), blurRadius: 10, offset: const Offset(0, 3))]
+                : null,
+          ),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Opacity(opacity: selected ? 1 : 0.55, child: Pix(sprite, size: 40)),
+                  const SizedBox(height: 6),
+                  Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: pixel(16, color: selected ? p.ink : p.inkSoft),
+                  ),
+                ],
+              ),
+              if (selected)
+                Positioned(
+                  top: -4,
+                  right: -2,
+                  child: Container(
+                    decoration: BoxDecoration(color: p.primary, shape: BoxShape.circle),
+                    padding: const EdgeInsets.all(2),
+                    child: Icon(Icons.check_rounded, size: 16, color: p.onPrimary),
+                  ),
+                ),
+            ],
           ),
         ),
       ),
