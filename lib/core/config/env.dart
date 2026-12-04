@@ -19,7 +19,7 @@ abstract final class Env {
 
   /// Keys the app needs that were not provided at build time.
   static List<String> get missingKeys => [
-        if (supabaseUrl.isEmpty) 'SUPABASE_URL',
-        if (supabaseAnonKey.isEmpty) 'SUPABASE_KEY',
-      ];
+    if (supabaseUrl.isEmpty) 'SUPABASE_URL',
+    if (supabaseAnonKey.isEmpty) 'SUPABASE_KEY',
+  ];
 }

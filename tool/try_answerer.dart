@@ -25,8 +25,10 @@ Future<void> main() async {
   };
   url = env['SUPABASE_URL']!;
   key = env['SUPABASE_KEY']!;
-  final login = await api('POST', '/auth/v1/token?grant_type=password',
-      {'email': 'student@booksage.demo', 'password': 'BookSage#2026'});
+  final login = await api('POST', '/auth/v1/token?grant_type=password', {
+    'email': 'student@booksage.demo',
+    'password': 'BookSage#2026',
+  });
   token = login['access_token'];
   final books = {for (final b in await api('GET', '/rest/v1/books?select=id,slug')) b['slug']: b['id']};
 
@@ -41,12 +43,18 @@ Future<void> main() async {
     ('american-government', 'Who won the 2022 World Cup?', ''),
   ];
   for (final (slug, q, prev) in cases) {
-    final hits = List<Map<String, dynamic>>.from(await api('POST', '/rest/v1/rpc/search_passages',
-        {'p_book': books[slug], 'p_query': prev.isEmpty ? q : '$q $prev', 'p_limit': 6}));
+    final hits = List<Map<String, dynamic>>.from(
+      await api('POST', '/rest/v1/rpc/search_passages', {
+        'p_book': books[slug],
+        'p_query': prev.isEmpty ? q : '$q $prev',
+        'p_limit': 6,
+      }),
+    );
     final topics = await api('GET', '/rest/v1/topics?select=title,key_terms&book_id=eq.${books[slug]}');
     final glossary = [
       for (final t in topics)
-        for (final k in t['key_terms'] as List) (term: '${k['term']}', definition: '${k['definition']}', topic: '${t['title']}'),
+        for (final k in t['key_terms'] as List)
+          (term: '${k['term']}', definition: '${k['definition']}', topic: '${t['title']}'),
     ];
     final a = LocalAnswerer.answer(question: q, passages: hits, glossary: glossary, previousQuestion: prev);
     stdout.writeln('\n### $q${prev.isEmpty ? '' : '  (after: $prev)'}\n${a.text ?? "→ not covered"}');

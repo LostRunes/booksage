@@ -7,13 +7,14 @@ import '../../core/theme/palettes.dart';
 import '../../data/models.dart';
 import '../../data/repo.dart';
 import '../../ui/widgets.dart';
+import '../tour/tour.dart';
 
 const _cheers = [
-  ('You are capable of amazing things!', '🌷'),
-  ('Small steps every day.', '🐢'),
-  ('I got this.', '💪'),
-  ('Progress, not perfection.', '🌱'),
-  ('Curiosity is a superpower.', '🔭'),
+  ('You are capable of amazing things!', 'blossom'),
+  ('Small steps every day.', 'sprout'),
+  ('I got this.', 'heart'),
+  ('Progress, not perfection.', 'clover'),
+  ('Curiosity is a superpower.', 'star'),
 ];
 
 class HomeScreen extends ConsumerWidget {
@@ -44,35 +45,55 @@ class HomeScreen extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(18, 16, 18, 32),
             children: [
-              Row(children: [
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('$hello,', style: TextStyle(color: p.inkSoft, fontWeight: FontWeight.w600)),
-                    Text('${profile?.firstName ?? 'friend'}! ♡', style: pixel(28, color: p.ink)),
-                    Text('Plan today. Level up tomorrow.', style: TextStyle(color: p.inkSoft, fontSize: 13)),
-                  ]),
-                ),
-                EmojiTile(profile?.emoji ?? '🌱', size: 58, color: p.tint(2)),
-              ]),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '$hello,',
+                          style: TextStyle(color: p.inkSoft, fontWeight: FontWeight.w600),
+                        ),
+                        Text('${profile?.firstName ?? 'friend'}!', style: pixel(28, color: p.ink)),
+                        Text('Plan today. Level up tomorrow.', style: TextStyle(color: p.inkSoft, fontSize: 13)),
+                      ],
+                    ),
+                  ),
+                  SpriteTile(profile?.avatar ?? 'sprout', size: 58, color: p.tint(2)),
+                ],
+              ),
               const SizedBox(height: 20),
-              if (profile != null) _PlayerCard(profile: profile),
+              if (profile != null)
+                KeyedSubtree(
+                  key: TourKeys.playerCard,
+                  child: _PlayerCard(profile: profile),
+                ),
               const SizedBox(height: 22),
-              const _QuestLog(),
+              KeyedSubtree(key: TourKeys.questLog, child: const _QuestLog()),
               const SizedBox(height: 22),
-              const _ContinueReading(),
+              KeyedSubtree(key: TourKeys.continueReading, child: const _ContinueReading()),
               const SizedBox(height: 22),
-              Center(child: Sticker(text: cheer.$1, emoji: cheer.$2, tint: 4, angle: -0.025)),
+              Center(
+                child: Sticker(text: cheer.$1, sprite: cheer.$2, tint: 4, angle: -0.025),
+              ),
               const SizedBox(height: 22),
-              TabCard(
-                label: 'Quick access',
-                emoji: '🧭',
-                tint: 1,
-                child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-                  _Quick('📚', 'Library', () => onOpenTab(1)),
-                  _Quick('💬', 'Ask Sage', () => onOpenTab(2)),
-                  _Quick('🎯', 'Practice', () => onOpenTab(1)),
-                  _Quick('🎨', 'Themes', () => onOpenTab(3)),
-                ]),
+              KeyedSubtree(
+                key: TourKeys.quickAccess,
+                child: TabCard(
+                  label: 'Quick access',
+                  sprite: 'leaf',
+                  tint: 1,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      _Quick('books', 'Library', () => onOpenTab(1)),
+                      _Quick('chat', 'Ask Sage', () => onOpenTab(2)),
+                      _Quick('target', 'Practice', () => onOpenTab(1)),
+                      _Quick('palette', 'Themes', () => onOpenTab(3)),
+                    ],
+                  ),
+                ),
               ),
               const SizedBox(height: 22),
               const _BookShelf(),
@@ -96,14 +117,19 @@ class _PlayerCard extends ConsumerWidget {
     final done = ref.watch(doneTopicsProvider).value?.length ?? 0;
     final acc = (stats == null || stats.attempts == 0) ? '–' : '${(100 * stats.correct / stats.attempts).round()}%';
 
-    Widget stat(String emoji, String label, String value) => Expanded(
-          child: Column(children: [
-            Text(emoji, style: const TextStyle(fontSize: 20)),
-            const SizedBox(height: 2),
-            Text(value, style: pixel(17, color: p.ink)),
-            Text(label, style: TextStyle(fontSize: 11, color: p.inkSoft, fontWeight: FontWeight.w700)),
-          ]),
-        );
+    Widget stat(String sprite, String label, String value) => Expanded(
+      child: Column(
+        children: [
+          Pix(sprite, size: 26),
+          const SizedBox(height: 2),
+          Text(value, style: pixel(17, color: p.ink)),
+          Text(
+            label,
+            style: TextStyle(fontSize: 11, color: p.inkSoft, fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+    );
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -112,22 +138,30 @@ class _PlayerCard extends ConsumerWidget {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: p.ink.withValues(alpha: 0.18), width: 2),
       ),
-      child: Column(children: [
-        Row(children: [
-          Text('LV ${profile.level}', style: pixel(16, color: p.ink)),
-          const SizedBox(width: 10),
-          Expanded(child: PixelBar(value: profile.levelProgress, color: p.primary)),
-          const SizedBox(width: 10),
-          Text('${profile.xp % 100}/100 XP', style: pixel(12, color: p.inkSoft)),
-        ]),
-        const SizedBox(height: 14),
-        Row(children: [
-          stat('🔥', 'day streak', '${profile.streak}'),
-          stat('⭐', 'total XP', '${profile.xp}'),
-          stat('📗', 'topics done', '$done'),
-          stat('🎯', 'quiz accuracy', acc),
-        ]),
-      ]),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Text('LV ${profile.level}', style: pixel(16, color: p.ink)),
+              const SizedBox(width: 10),
+              Expanded(
+                child: PixelBar(value: profile.levelProgress, color: p.primary),
+              ),
+              const SizedBox(width: 10),
+              Text('${profile.xp % 100}/100 XP', style: pixel(12, color: p.inkSoft)),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              stat('fire', 'day streak', '${profile.streak}'),
+              stat('star', 'total XP', '${profile.xp}'),
+              stat('book', 'topics done', '$done'),
+              stat('target', 'quiz accuracy', acc),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -166,68 +200,72 @@ class _QuestLog extends ConsumerWidget {
     final doneCount = list.where((t) => t.done).length;
     return TabCard(
       label: "Today's quests",
-      emoji: '⚔️',
+      sprite: 'scroll',
       tint: 0,
       footer: 'focus · progress · victory',
       trailing: Pill(list.isEmpty ? 'add one' : '$doneCount/${list.length} done', tint: 1),
-      child: Column(children: [
-        if (tasks.isLoading && list.isEmpty) const Padding(padding: EdgeInsets.all(12), child: Loading()),
-        if (!tasks.isLoading && list.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Text('No quests yet. What will you conquer today?', style: TextStyle(color: p.inkSoft)),
-          ),
-        for (final t in list)
-          Dismissible(
-            key: ValueKey(t.id),
-            direction: DismissDirection.endToStart,
-            onDismissed: (_) async {
-              await ref.read(repoProvider).deleteTask(t.id);
-              ref.invalidate(tasksProvider);
-            },
-            background: Container(
-              alignment: Alignment.centerRight,
-              padding: const EdgeInsets.only(right: 12),
-              child: Icon(Icons.delete_outline, color: p.danger),
+      child: Column(
+        children: [
+          if (tasks.isLoading && list.isEmpty) const Padding(padding: EdgeInsets.all(12), child: Loading()),
+          if (!tasks.isLoading && list.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text('No quests yet. What will you conquer today?', style: TextStyle(color: p.inkSoft)),
             ),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(10),
-              onTap: () async {
-                await ref.read(repoProvider).toggleTask(t);
-                if (!t.done) await ref.read(repoProvider).awardXp(5);
+          for (final t in list)
+            Dismissible(
+              key: ValueKey(t.id),
+              direction: DismissDirection.endToStart,
+              onDismissed: (_) async {
+                await ref.read(repoProvider).deleteTask(t.id);
                 ref.invalidate(tasksProvider);
-                ref.invalidate(profileProvider);
               },
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Row(children: [
-                  _PixelCheck(checked: t.done),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      t.title,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        color: t.done ? p.inkSoft : p.ink,
-                        decoration: t.done ? TextDecoration.lineThrough : null,
+              background: Container(
+                alignment: Alignment.centerRight,
+                padding: const EdgeInsets.only(right: 12),
+                child: Icon(Icons.delete_outline, color: p.danger),
+              ),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(10),
+                onTap: () async {
+                  await ref.read(repoProvider).toggleTask(t);
+                  if (!t.done) await ref.read(repoProvider).awardXp(5);
+                  ref.invalidate(tasksProvider);
+                  ref.invalidate(profileProvider);
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Row(
+                    children: [
+                      _PixelCheck(checked: t.done),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          t.title,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: t.done ? p.inkSoft : p.ink,
+                            decoration: t.done ? TextDecoration.lineThrough : null,
+                          ),
+                        ),
                       ),
-                    ),
+                      if (t.done) Text('+5 XP', style: pixel(11, color: p.success)),
+                    ],
                   ),
-                  if (t.done) Text('+5 XP', style: pixel(11, color: p.success)),
-                ]),
+                ),
               ),
             ),
+          const SizedBox(height: 6),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => _add(context, ref),
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Add a quest'),
+            ),
           ),
-        const SizedBox(height: 6),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: () => _add(context, ref),
-            icon: const Icon(Icons.add_rounded),
-            label: const Text('Add a quest'),
-          ),
-        ),
-      ]),
+        ],
+      ),
     );
   }
 }
@@ -263,30 +301,37 @@ class _ContinueReading extends ConsumerWidget {
     final book = topic['books'] ?? {};
     return TabCard(
       label: 'Continue reading',
-      emoji: '🔖',
+      sprite: 'bookmark',
       tint: 3,
       child: InkWell(
         onTap: () => context.push('/topic/${topic['id']}'),
-        child: Row(children: [
-          EmojiTile(book['cover_emoji'] ?? '📘', color: bookTint(context, book['color'])),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${topic['number']} · ${topic['title']}',
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-              Text('${book['title']} · ${topic['est_minutes']} min', style: TextStyle(color: p.inkSoft)),
-            ]),
-          ),
-          Icon(Icons.play_circle_fill_rounded, size: 34, color: p.primary),
-        ]),
+        child: Row(
+          children: [
+            SpriteTile(bookSprite(book['cover_emoji']), color: bookTint(context, book['color'])),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${topic['number']} · ${topic['title']}',
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                  ),
+                  Text('${book['title']} · ${topic['est_minutes']} min', style: TextStyle(color: p.inkSoft)),
+                ],
+              ),
+            ),
+            Icon(Icons.play_circle_fill_rounded, size: 34, color: p.primary),
+          ],
+        ),
       ),
     );
   }
 }
 
 class _Quick extends StatelessWidget {
-  const _Quick(this.emoji, this.label, this.onTap);
-  final String emoji;
+  const _Quick(this.sprite, this.label, this.onTap);
+  final String sprite;
   final String label;
   final VoidCallback onTap;
   @override
@@ -297,11 +342,13 @@ class _Quick extends StatelessWidget {
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.all(4),
-        child: Column(children: [
-          EmojiTile(emoji, size: 52, color: p.tint(label.length)),
-          const SizedBox(height: 6),
-          Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-        ]),
+        child: Column(
+          children: [
+            SpriteTile(sprite, size: 52, color: p.tint(label.length)),
+            const SizedBox(height: 6),
+            Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+          ],
+        ),
       ),
     );
   }
@@ -313,39 +360,45 @@ class _BookShelf extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final p = AppPalette.of(context);
     final books = ref.watch(booksProvider).value ?? [];
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('YOUR BOOKSHELF', style: pixel(14, color: p.inkSoft)),
-      const SizedBox(height: 10),
-      SizedBox(
-        height: 150,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          itemCount: books.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 12),
-          itemBuilder: (_, i) {
-            final b = books[i];
-            return InkWell(
-              borderRadius: BorderRadius.circular(18),
-              onTap: () => context.push('/book/${b.id}'),
-              child: Container(
-                width: 150,
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: bookTint(context, b.color),
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: p.ink.withValues(alpha: 0.15), width: 1.5),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('YOUR BOOKSHELF', style: pixel(14, color: p.inkSoft)),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 150,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: books.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            itemBuilder: (_, i) {
+              final b = books[i];
+              return InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: () => context.push('/book/${b.id}'),
+                child: Container(
+                  width: 150,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: bookTint(context, b.color),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: p.ink.withValues(alpha: 0.15), width: 1.5),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Pix(b.cover, size: 40),
+                      const Spacer(),
+                      Text(b.subject.toUpperCase(), style: pixel(11, color: p.inkSoft)),
+                      Text(b.title, maxLines: 2, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                    ],
+                  ),
                 ),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(b.emoji, style: const TextStyle(fontSize: 34)),
-                  const Spacer(),
-                  Text(b.subject.toUpperCase(), style: pixel(11, color: p.inkSoft)),
-                  Text(b.title, maxLines: 2, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-                ]),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
-      ),
-    ]);
+      ],
+    );
   }
 }

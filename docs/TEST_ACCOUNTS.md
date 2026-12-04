@@ -11,7 +11,7 @@ Password for all four: `BookSage#2026`
 | Student | student3@booksage.demo | STU-VYMFXW | Ava Chen |
 | Teacher | teacher@booksage.demo | TCH-PVM7E9 | Ms. Rivera |
 
-The login screen also has **Student** and **Teacher** buttons that fill these in.
+Sign in with the email and password on the first screen. These accounts already have data, so the teacher dashboard has something to show.
 
 ## Create your own account
 

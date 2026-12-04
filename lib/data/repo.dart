@@ -77,31 +77,35 @@ class Repo {
 
   // ---------- library ----------
   Future<List<Book>> books() async =>
-      (await sb.from('books').select().order('sort_order')).map(Book.new).toList();
+      (await sb.from('books').select().order('sort_order', ascending: true)).map(Book.new).toList();
 
-  Future<List<Chapter>> chapters(String bookId) async => (await sb
-          .from('chapters')
-          .select('*, topics(id, book_id, chapter_id, number, sort_order, title, summary, est_minutes)')
-          .eq('book_id', bookId)
-          .order('number'))
-      .map(Chapter.new)
-      .toList();
+  Future<List<Chapter>> chapters(String bookId) async =>
+      (await sb
+              .from('chapters')
+              .select('*, topics(id, book_id, chapter_id, number, sort_order, title, summary, est_minutes)')
+              .eq('book_id', bookId)
+              .order('number', ascending: true))
+          .map(Chapter.new)
+          .toList();
 
   Future<Topic> topic(String id) async => Topic(await sb.from('topics').select().eq('id', id).single());
 
   Future<List<Question>> questions(String topicId) async =>
-      (await sb.from('questions').select().eq('topic_id', topicId).order('sort_order')).map(Question.new).toList();
+      (await sb.from('questions').select().eq('topic_id', topicId).order('sort_order', ascending: true))
+          .map(Question.new)
+          .toList();
 
-  Future<Set<String>> doneTopics() async => (await sb
-          .from('topic_progress')
-          .select('topic_id')
-          .eq('user_id', uid)
-          .eq('status', 'done'))
-      .map((r) => r['topic_id'] as String)
-      .toSet();
+  Future<Set<String>> doneTopics() async =>
+      (await sb.from('topic_progress').select('topic_id').eq('user_id', uid).eq('status', 'done'))
+          .map((r) => r['topic_id'] as String)
+          .toSet();
 
-  Future<void> markTopic(String topicId, String status) => sb.from('topic_progress').upsert(
-      {'user_id': uid, 'topic_id': topicId, 'status': status, 'updated_at': DateTime.now().toIso8601String()});
+  Future<void> markTopic(String topicId, String status) => sb.from('topic_progress').upsert({
+    'user_id': uid,
+    'topic_id': topicId,
+    'status': status,
+    'updated_at': DateTime.now().toIso8601String(),
+  });
 
   /// Most recently opened, unfinished topic (for "continue reading").
   Future<Json?> continueReading() async {
@@ -116,13 +120,13 @@ class Repo {
   }
 
   Future<void> recordAttempt(Question q, String given, bool correct) => sb.from('quiz_attempts').insert({
-        'user_id': uid,
-        'question_id': q.id,
-        'book_id': q.bookId,
-        'chapter_id': q.chapterId,
-        'given': given,
-        'is_correct': correct,
-      });
+    'user_id': uid,
+    'question_id': q.id,
+    'book_id': q.bookId,
+    'chapter_id': q.chapterId,
+    'given': given,
+    'is_correct': correct,
+  });
 
   Future<({int attempts, int correct})> quizStats() async {
     final rows = await sb.from('quiz_attempts').select('is_correct').eq('user_id', uid);
@@ -130,14 +134,15 @@ class Repo {
   }
 
   // ---------- quest log ----------
-  Future<List<StudyTask>> todayTasks() async => (await sb
-          .from('study_tasks')
-          .select()
-          .eq('user_id', uid)
-          .eq('due_on', _today())
-          .order('created_at'))
-      .map(StudyTask.new)
-      .toList();
+  Future<List<StudyTask>> todayTasks() async =>
+      (await sb
+              .from('study_tasks')
+              .select()
+              .eq('user_id', uid)
+              .eq('due_on', _today())
+              .order('created_at', ascending: true))
+          .map(StudyTask.new)
+          .toList();
 
   Future<void> addTask(String title) =>
       sb.from('study_tasks').insert({'user_id': uid, 'title': title.trim(), 'due_on': _today()});
@@ -149,26 +154,32 @@ class Repo {
   String _today() => DateTime.now().toIso8601String().substring(0, 10);
 
   // ---------- chats ----------
-  Future<List<Chat>> chats() async => (await sb
-          .from('chats')
-          .select('*, books(title, cover_emoji, color)')
-          .eq('user_id', uid)
-          .order('updated_at', ascending: false))
-      .map(Chat.new)
-      .toList();
+  Future<List<Chat>> chats() async =>
+      (await sb
+              .from('chats')
+              .select('*, books(title, cover_emoji, color)')
+              .eq('user_id', uid)
+              .order('updated_at', ascending: false))
+          .map(Chat.new)
+          .toList();
 
   Future<Chat> chat(String id) async =>
       Chat(await sb.from('chats').select('*, books(title, cover_emoji, color)').eq('id', id).single());
 
-  Future<Chat> newChat(String bookId) async =>
-      Chat(await sb.from('chats').insert({'user_id': uid, 'book_id': bookId}).select('*, books(title, cover_emoji, color)').single());
+  Future<Chat> newChat(String bookId) async => Chat(
+    await sb
+        .from('chats')
+        .insert({'user_id': uid, 'book_id': bookId})
+        .select('*, books(title, cover_emoji, color)')
+        .single(),
+  );
 
   Future<void> renameChat(String id, String title) => sb.from('chats').update({'title': title}).eq('id', id);
 
   Future<void> deleteChat(String id) => sb.from('chats').delete().eq('id', id);
 
   Future<List<Message>> messages(String chatId) async =>
-      (await sb.from('messages').select().eq('chat_id', chatId).order('id')).map(Message.new).toList();
+      (await sb.from('messages').select().eq('chat_id', chatId).order('id', ascending: true)).map(Message.new).toList();
 
   Future<List<Source>> searchBook(String bookId, String query, {int limit = 4}) async {
     final rows = await sb.rpc('search_passages', params: {'p_book': bookId, 'p_query': query, 'p_limit': limit});
@@ -219,7 +230,10 @@ class Repo {
       glossary: await glossary(chat.bookId),
       previousQuestion: lastQ,
     );
-    final used = [for (final i in local.usedPassages) if (i < hits.length) hits[i]];
+    final used = [
+      for (final i in local.usedPassages)
+        if (i < hits.length) hits[i],
+    ];
     final top = used.firstOrNull ?? hits.firstOrNull;
 
     final base = {
@@ -230,11 +244,16 @@ class Repo {
       'topic_id': top?.topicId,
     };
     final answer = local.text == null
-        ? "The book doesn't seem to cover that. Try different words, or ask about something from its chapters. 🌱"
-        : '${local.text}\n\n📖 _From ${top?.topicTitle ?? 'the book'} (${top?.label ?? ''}) · quick answer by the offline helper_';
+        ? "The book doesn't seem to cover that. Try different words, or ask about something from its chapters."
+        : '${local.text}\n\n_From ${top?.topicTitle ?? 'the book'} (${top?.label ?? ''}) · quick answer by the offline helper_';
     await sb.from('messages').insert([
       {...base, 'role': 'user', 'content': question, 'sources': []},
-      {...base, 'role': 'assistant', 'content': answer, 'sources': (used.isEmpty ? hits.take(2) : used).take(3).map((h) => h.m).toList()},
+      {
+        ...base,
+        'role': 'assistant',
+        'content': answer,
+        'sources': (used.isEmpty ? hits.take(2) : used).take(3).map((h) => h.m).toList(),
+      },
     ]);
 
     if (history.isEmpty) {
@@ -251,7 +270,8 @@ class Repo {
       List<Json>.from(await sb.rpc('dash_questions_per_chapter', params: {'p_book': bookId}));
   Future<List<Json>> dashActivity() async => List<Json>.from(await sb.rpc('dash_activity', params: {'p_days': 14}));
   Future<List<Json>> dashTopStudents() async => List<Json>.from(await sb.rpc('dash_top_students'));
-  Future<List<Json>> dashRecent() async => List<Json>.from(await sb.rpc('dash_recent_questions', params: {'p_limit': 20}));
+  Future<List<Json>> dashRecent() async =>
+      List<Json>.from(await sb.rpc('dash_recent_questions', params: {'p_limit': 20}));
 }
 
 final repoProvider = Provider((ref) => Repo());
@@ -267,13 +287,13 @@ final profileProvider = FutureProvider<Profile?>((ref) {
 final booksProvider = FutureProvider((ref) => ref.read(repoProvider).books());
 final chaptersProvider = FutureProvider.family<List<Chapter>, String>((ref, id) => ref.read(repoProvider).chapters(id));
 final topicProvider = FutureProvider.family<Topic, String>((ref, id) => ref.read(repoProvider).topic(id));
-final questionsProvider =
-    FutureProvider.family<List<Question>, String>((ref, id) => ref.read(repoProvider).questions(id));
+final questionsProvider = FutureProvider.family<List<Question>, String>(
+  (ref, id) => ref.read(repoProvider).questions(id),
+);
 final doneTopicsProvider = FutureProvider((ref) => ref.read(repoProvider).doneTopics());
 final continueProvider = FutureProvider((ref) => ref.read(repoProvider).continueReading());
 final quizStatsProvider = FutureProvider((ref) => ref.read(repoProvider).quizStats());
 final tasksProvider = FutureProvider((ref) => ref.read(repoProvider).todayTasks());
 final chatsProvider = FutureProvider((ref) => ref.read(repoProvider).chats());
 final chatProvider = FutureProvider.family<Chat, String>((ref, id) => ref.read(repoProvider).chat(id));
-final messagesProvider =
-    FutureProvider.family<List<Message>, String>((ref, id) => ref.read(repoProvider).messages(id));
+final messagesProvider = FutureProvider.family<List<Message>, String>((ref, id) => ref.read(repoProvider).messages(id));

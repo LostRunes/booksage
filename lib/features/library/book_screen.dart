@@ -29,7 +29,7 @@ class BookScreen extends ConsumerWidget {
                 ref.invalidate(chatsProvider);
                 if (context.mounted) context.push('/chat/${chat.id}');
               },
-              icon: const Text('💬', style: TextStyle(fontSize: 18)),
+              icon: const Pix('chat', size: 22),
               label: const Text('Ask about this book'),
             ),
       body: DottedBackground(
@@ -47,21 +47,24 @@ class BookScreen extends ConsumerWidget {
                 for (final (i, ch) in list.indexed) ...[
                   TabCard(
                     label: 'Chapter ${ch.number}',
-                    emoji: ['🌿', '🍃', '🌼', '🍀'][i % 4],
+                    sprite: const ['leaf', 'sprout', 'blossom', 'clover'][i % 4],
                     tint: i,
                     padding: const EdgeInsets.fromLTRB(8, 14, 8, 8),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Text(ch.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-                      ),
-                      if (ch.summary.isNotEmpty)
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(8, 4, 8, 6),
-                          child: Text(ch.summary, style: TextStyle(color: p.inkSoft, fontSize: 13)),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: Text(ch.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                         ),
-                      for (final t in ch.topics) _TopicRow(topic: t, done: done.contains(t.id)),
-                    ]),
+                        if (ch.summary.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(8, 4, 8, 6),
+                            child: Text(ch.summary, style: TextStyle(color: p.inkSoft, fontSize: 13)),
+                          ),
+                        for (final t in ch.topics) _TopicRow(topic: t, done: done.contains(t.id)),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 18),
                 ],
@@ -90,25 +93,37 @@ class _Header extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: p.ink.withValues(alpha: 0.15), width: 1.5),
       ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Text(book.emoji, style: const TextStyle(fontSize: 40)),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(book.subject.toUpperCase(), style: pixel(12, color: p.inkSoft)),
-              Text(book.publisher, style: const TextStyle(fontWeight: FontWeight.w700)),
-              Text(book.license, style: TextStyle(color: p.inkSoft, fontSize: 12)),
-            ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Pix(book.cover, size: 48),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(book.subject.toUpperCase(), style: pixel(12, color: p.inkSoft)),
+                    Text(book.publisher, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    Text(book.license, style: TextStyle(color: p.inkSoft, fontSize: 12)),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ]),
-        const SizedBox(height: 14),
-        Row(children: [
-          Expanded(child: PixelBar(value: total == 0 ? 0 : done / total, color: p.primary)),
-          const SizedBox(width: 10),
-          Text('$done/$total topics', style: pixel(12, color: p.ink)),
-        ]),
-      ]),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: PixelBar(value: total == 0 ? 0 : done / total, color: p.primary),
+              ),
+              const SizedBox(width: 10),
+              Text('$done/$total topics', style: pixel(12, color: p.ink)),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -134,7 +149,9 @@ class _TopicRow extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: p.border),
         ),
-        child: Text(done ? '✓' : topic.number, style: pixel(12, color: p.ink)),
+        child: done
+            ? Icon(Icons.check_rounded, size: 18, color: p.ink)
+            : Text(topic.number, style: pixel(12, color: p.ink)),
       ),
       title: Text(topic.title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
       subtitle: Text('${topic.minutes} min read', style: TextStyle(color: p.inkSoft, fontSize: 12)),

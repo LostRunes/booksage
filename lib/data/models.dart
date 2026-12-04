@@ -1,3 +1,5 @@
+import '../ui/pixel_art.dart';
+
 typedef Json = Map<String, dynamic>;
 
 class Profile {
@@ -8,11 +10,14 @@ class Profile {
   String get firstName => name.split(' ').first;
   String get role => m['role'] ?? 'pending';
   bool get isTeacher => role == 'teacher';
+
   /// Signed in but no school ID claimed yet (e.g. right after Google sign-in).
   bool get isPending => role == 'pending';
   String? get schoolId => m['school_id'];
   String? get school => m['school'];
-  String get emoji => m['avatar_emoji'] ?? '🌱';
+
+  /// Pixel-art avatar sprite name.
+  String get avatar => avatarSprite(m['avatar_emoji']);
   int get xp => m['xp'] ?? 0;
   int get streak => m['streak'] ?? 0;
   int get level => 1 + xp ~/ 100;
@@ -32,14 +37,17 @@ class Book {
   String get license => m['license'] ?? '';
   String get sourceUrl => m['source_url'] ?? '';
   String get description => m['description'] ?? '';
-  String get emoji => m['cover_emoji'] ?? '📘';
+
+  /// Pixel-art cover sprite name.
+  String get cover => bookSprite(m['cover_emoji']);
   String? get color => m['color'];
   String get gradeBand => m['grade_band'] ?? '';
 }
 
 class Chapter {
-  Chapter(this.m) : topics = ((m['topics'] as List?) ?? []).map((t) => Topic(t)).toList()
-          ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+  Chapter(this.m)
+    : topics = ((m['topics'] as List?) ?? []).map((t) => Topic(t)).toList()
+        ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
   final Json m;
   final List<Topic> topics;
   String get id => m['id'];
@@ -62,9 +70,8 @@ class Topic {
   String get content => m['content'] ?? '';
   String? get sourceUrl => m['source_url'];
   List<String> get objectives => ((m['learning_objectives'] as List?) ?? []).cast<String>();
-  List<({String term, String definition})> get keyTerms => ((m['key_terms'] as List?) ?? [])
-      .map((k) => (term: '${k['term']}', definition: '${k['definition']}'))
-      .toList();
+  List<({String term, String definition})> get keyTerms =>
+      ((m['key_terms'] as List?) ?? []).map((k) => (term: '${k['term']}', definition: '${k['definition']}')).toList();
 }
 
 class Question {

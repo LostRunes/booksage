@@ -20,10 +20,7 @@ Future<void> main() async {
   }
   await Supabase.initialize(url: Env.supabaseUrl, publishableKey: Env.supabaseAnonKey);
 
-  runApp(ProviderScope(
-    overrides: [prefsProvider.overrideWithValue(prefs)],
-    child: const BookSageApp(),
-  ));
+  runApp(ProviderScope(overrides: [prefsProvider.overrideWithValue(prefs)], child: const BookSageApp()));
 }
 
 class BookSageApp extends ConsumerWidget {
@@ -50,18 +47,18 @@ class _MissingConfigApp extends StatelessWidget {
   const _MissingConfigApp();
   @override
   Widget build(BuildContext context) => MaterialApp(
-        theme: buildTheme(AppPalette.matcha),
-        home: Scaffold(
-          body: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(32),
-              child: Text(
-                '🍂 Missing build config: ${Env.missingKeys.join(', ')}\n\n'
-                'Run with:\nflutter run --dart-define-from-file=.env',
-                textAlign: TextAlign.center,
-              ),
-            ),
+    theme: buildTheme(AppPalette.matcha),
+    home: Scaffold(
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Text(
+            'Missing build config: ${Env.missingKeys.join(', ')}\n\n'
+            'Run with:\nflutter run --dart-define-from-file=.env',
+            textAlign: TextAlign.center,
           ),
         ),
-      );
+      ),
+    ),
+  );
 }

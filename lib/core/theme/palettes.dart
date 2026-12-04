@@ -7,7 +7,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
   const AppPalette({
     required this.id,
     required this.name,
-    required this.emoji,
+    required this.sprite,
     required this.brightness,
     required this.background,
     required this.paper,
@@ -25,7 +25,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
 
   final String id;
   final String name;
-  final String emoji;
+
+  /// Pixel-art sprite shown next to the theme name (see lib/ui/pixel_art.dart).
+  final String sprite;
   final Brightness brightness;
   final Color background; // page colour (the planner paper)
   final Color paper; // cards
@@ -52,7 +54,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
   static const matcha = AppPalette(
     id: 'matcha',
     name: 'Matcha Latte',
-    emoji: '🍵',
+    sprite: 'teacup',
     brightness: Brightness.light,
     background: Color(0xFFFBF8EF),
     paper: Color(0xFFFFFDF8),
@@ -72,7 +74,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
   static const hydrangea = AppPalette(
     id: 'hydrangea',
     name: 'Hydrangea',
-    emoji: '💐',
+    sprite: 'hydrangea',
     brightness: Brightness.light,
     background: Color(0xFFF2F7F7),
     paper: Color(0xFFFFFFFF),
@@ -92,7 +94,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
   static const melon = AppPalette(
     id: 'melon',
     name: 'Cantaloupe',
-    emoji: '🍈',
+    sprite: 'melon',
     brightness: Brightness.light,
     background: Color(0xFFFFF9E9),
     paper: Color(0xFFFFFDF6),
@@ -112,7 +114,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
   static const forest = AppPalette(
     id: 'forest',
     name: 'Forest Night',
-    emoji: '🌿',
+    sprite: 'tree',
     brightness: Brightness.dark,
     background: Color(0xFF141B18),
     paper: Color(0xFF1D2622),
@@ -132,7 +134,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
   static const sakura = AppPalette(
     id: 'sakura',
     name: 'Sakura Night',
-    emoji: '🌸',
+    sprite: 'blossom',
     brightness: Brightness.dark,
     background: Color(0xFF16131F),
     paper: Color(0xFF221E29),
@@ -155,6 +157,5 @@ class AppPalette extends ThemeExtension<AppPalette> {
   AppPalette copyWith() => this;
 
   @override
-  AppPalette lerp(ThemeExtension<AppPalette>? other, double t) =>
-      (other is AppPalette && t > 0.5) ? other : this;
+  AppPalette lerp(ThemeExtension<AppPalette>? other, double t) => (other is AppPalette && t > 0.5) ? other : this;
 }

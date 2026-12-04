@@ -37,35 +37,54 @@ class LibraryScreen extends ConsumerWidget {
                         color: p.paper,
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(color: p.border, width: 1.5),
-                        boxShadow: [BoxShadow(color: p.border.withValues(alpha: p.isDark ? 0 : .7), offset: const Offset(0, 4))],
-                      ),
-                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Transform.rotate(
-                          angle: tilt(i),
-                          child: Container(
-                            width: 74,
-                            height: 96,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: bookTint(context, b.color),
-                              borderRadius: const BorderRadius.horizontal(left: Radius.circular(6), right: Radius.circular(14)),
-                              border: Border(left: BorderSide(color: p.ink.withValues(alpha: 0.35), width: 6)),
-                            ),
-                            child: Text(b.emoji, style: const TextStyle(fontSize: 36)),
+                        boxShadow: [
+                          BoxShadow(
+                            color: p.border.withValues(alpha: p.isDark ? 0 : .7),
+                            offset: const Offset(0, 4),
                           ),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Pill(b.subject, tint: i),
-                            const SizedBox(height: 6),
-                            Text(b.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-                            Text(b.gradeBand, style: TextStyle(color: p.inkSoft, fontSize: 12)),
-                            const SizedBox(height: 6),
-                            Text(b.description, maxLines: 3, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.inkSoft, fontSize: 13)),
-                          ]),
-                        ),
-                      ]),
+                        ],
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Transform.rotate(
+                            angle: tilt(i),
+                            child: Container(
+                              width: 74,
+                              height: 96,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: bookTint(context, b.color),
+                                borderRadius: const BorderRadius.horizontal(
+                                  left: Radius.circular(6),
+                                  right: Radius.circular(14),
+                                ),
+                                border: Border(left: BorderSide(color: p.ink.withValues(alpha: 0.35), width: 6)),
+                              ),
+                              child: Pix(b.cover, size: 44),
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Pill(b.subject, tint: i),
+                                const SizedBox(height: 6),
+                                Text(b.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                                Text(b.gradeBand, style: TextStyle(color: p.inkSoft, fontSize: 12)),
+                                const SizedBox(height: 6),
+                                Text(
+                                  b.description,
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(color: p.inkSoft, fontSize: 13),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 16),

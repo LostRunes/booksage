@@ -4,7 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   final passages = [
     {
-      'content': 'The First Amendment protects the right to freedom of religious conscience and practice. '
+      'content':
+          'The First Amendment protects the right to freedom of religious conscience and practice. '
           '[Figure: A protest sign.] Defamation is not protected by the First Amendment. '
           'Courts have long debated the limits of free speech in schools.',
     },
@@ -13,7 +14,11 @@ void main() {
   final glossary = [(term: 'federalism', definition: 'two levels of government sharing power', topic: 'Federalism')];
 
   test('picks the sentence that matches the question phrase, without figure captions', () {
-    final a = LocalAnswerer.answer(question: 'What does the First Amendment protect?', passages: passages, glossary: glossary);
+    final a = LocalAnswerer.answer(
+      question: 'What does the First Amendment protect?',
+      passages: passages,
+      glossary: glossary,
+    );
     expect(a.text, startsWith('The First Amendment protects'));
     expect(a.text, isNot(contains('[Figure')));
   });
@@ -25,12 +30,20 @@ void main() {
 
   test('follow-ups reuse the previous question', () {
     final a = LocalAnswerer.answer(
-        question: 'when did it start?', passages: passages, glossary: glossary, previousQuestion: 'What is federalism?');
+      question: 'when did it start?',
+      passages: passages,
+      glossary: glossary,
+      previousQuestion: 'What is federalism?',
+    );
     expect(a.text, contains('Federalism divides power'));
   });
 
   test('off-topic questions are not answered', () {
-    final a = LocalAnswerer.answer(question: 'Who won the 2022 World Cup final?', passages: passages, glossary: glossary);
+    final a = LocalAnswerer.answer(
+      question: 'Who won the 2022 World Cup final?',
+      passages: passages,
+      glossary: glossary,
+    );
     expect(a.text, isNull);
   });
 

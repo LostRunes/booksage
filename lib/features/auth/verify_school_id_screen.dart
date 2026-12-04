@@ -57,39 +57,57 @@ class _VerifySchoolIdScreenState extends ConsumerState<VerifySchoolIdScreen> {
               padding: const EdgeInsets.all(24),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 420),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  const Center(child: Text('🏫', style: TextStyle(fontSize: 52))),
-                  const SizedBox(height: 8),
-                  Text('One last step', textAlign: TextAlign.center, style: pixel(30, color: p.ink)),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Hi ${widget.profile.firstName}! Enter the ID your school gave you. '
-                    'It tells BookSage whether you are a student or a teacher.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: p.inkSoft, height: 1.4),
-                  ),
-                  const SizedBox(height: 24),
-                  TabCard(
-                    label: 'School ID',
-                    emoji: '🪪',
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      SchoolIdField(controller: _code, onSubmitted: _claim),
-                      const SizedBox(height: 16),
-                      FilledButton(
-                        onPressed: _busy ? null : _claim,
-                        child: _busy
-                            ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
-                            : const Text('Continue'),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Center(child: Pix('school', size: 72)),
+                    const SizedBox(height: 8),
+                    Text(
+                      'One last step',
+                      textAlign: TextAlign.center,
+                      style: pixel(30, color: p.ink),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Hi ${widget.profile.firstName}! Enter the ID your school gave you. '
+                      'It tells BookSage whether you are a student or a teacher.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: p.inkSoft, height: 1.4),
+                    ),
+                    const SizedBox(height: 24),
+                    TabCard(
+                      label: 'School ID',
+                      sprite: 'idcard',
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SchoolIdField(controller: _code, onSubmitted: _claim),
+                          const SizedBox(height: 16),
+                          FilledButton(
+                            onPressed: _busy ? null : _claim,
+                            child: _busy
+                                ? const SizedBox(
+                                    width: 22,
+                                    height: 22,
+                                    child: CircularProgressIndicator(strokeWidth: 2.5),
+                                  )
+                                : const Text('Continue'),
+                          ),
+                        ],
                       ),
-                    ]),
-                  ),
-                  const SizedBox(height: 16),
-                  Text('Signed in as $email', textAlign: TextAlign.center, style: TextStyle(color: p.inkSoft, fontSize: 13)),
-                  TextButton(
-                    onPressed: () => ref.read(repoProvider).signOut(),
-                    child: const Text('Use a different account'),
-                  ),
-                ]),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Signed in as $email',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: p.inkSoft, fontSize: 13),
+                    ),
+                    TextButton(
+                      onPressed: () => ref.read(repoProvider).signOut(),
+                      child: const Text('Use a different account'),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

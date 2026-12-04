@@ -40,9 +40,18 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
       GoRoute(path: '/', builder: (_, _) => const Shell()),
-      GoRoute(path: '/book/:id', builder: (_, s) => BookScreen(bookId: s.pathParameters['id']!)),
-      GoRoute(path: '/topic/:id', builder: (_, s) => TopicScreen(topicId: s.pathParameters['id']!)),
-      GoRoute(path: '/quiz/:id', builder: (_, s) => QuizScreen(topicId: s.pathParameters['id']!)),
+      GoRoute(
+        path: '/book/:id',
+        builder: (_, s) => BookScreen(bookId: s.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/topic/:id',
+        builder: (_, s) => TopicScreen(topicId: s.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/quiz/:id',
+        builder: (_, s) => QuizScreen(topicId: s.pathParameters['id']!),
+      ),
       GoRoute(
         path: '/chat/:id',
         builder: (_, s) => ChatScreen(chatId: s.pathParameters['id']!, readOnly: s.uri.queryParameters['ro'] == '1'),

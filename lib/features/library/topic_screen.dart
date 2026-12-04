@@ -40,9 +40,9 @@ class _TopicScreenState extends ConsumerState<TopicScreen> {
     ref.invalidate(continueProvider);
     ref.invalidate(profileProvider);
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(already ? 'Already finished ✓' : 'Topic complete! +20 XP 🌟')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(already ? 'Already finished' : 'Topic complete! +20 XP')));
     }
   }
 
@@ -77,14 +77,20 @@ class _TopicScreenState extends ConsumerState<TopicScreen> {
               indicatorColor: p.primary,
               labelColor: p.ink,
               unselectedLabelColor: p.inkSoft,
-              tabs: const [Tab(text: 'READ'), Tab(text: 'KEY TERMS'), Tab(text: 'PRACTICE')],
+              tabs: const [
+                Tab(text: 'READ'),
+                Tab(text: 'KEY TERMS'),
+                Tab(text: 'PRACTICE'),
+              ],
             ),
           ),
-          body: TabBarView(children: [
-            _ReadTab(topic: t, fontSize: _fontSize, done: done, onFinish: _finish),
-            _TermsTab(topic: t),
-            _PracticeTab(topic: t),
-          ]),
+          body: TabBarView(
+            children: [
+              _ReadTab(topic: t, fontSize: _fontSize, done: done, onFinish: _finish),
+              _TermsTab(topic: t),
+              _PracticeTab(topic: t),
+            ],
+          ),
         ),
       ),
     );
@@ -107,20 +113,29 @@ class _ReadTab extends StatelessWidget {
       children: [
         Text(topic.title, style: pixel(24, color: p.ink)),
         const SizedBox(height: 6),
-        Wrap(spacing: 8, children: [Pill('⏱ ${topic.minutes} min', tint: 1), if (done) Pill('✓ finished', tint: 0)]),
+        Wrap(
+          spacing: 8,
+          children: [
+            Pill('${topic.minutes} min', tint: 1, sprite: 'clock'),
+            if (done) Pill('finished', tint: 0, sprite: 'check'),
+          ],
+        ),
         if (topic.objectives.isNotEmpty) ...[
           const SizedBox(height: 18),
           TabCard(
             label: 'By the end you can',
-            emoji: '🎯',
+            sprite: 'target',
             tint: 3,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              for (final o in topic.objectives)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
-                  child: Text('✦  $o', style: const TextStyle(fontWeight: FontWeight.w600)),
-                ),
-            ]),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final o in topic.objectives)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: Text('•  $o', style: const TextStyle(fontWeight: FontWeight.w600)),
+                  ),
+              ],
+            ),
           ),
         ],
         const SizedBox(height: 18),
@@ -129,23 +144,42 @@ class _ReadTab extends StatelessWidget {
               ? Container(
                   margin: const EdgeInsets.only(bottom: 14),
                   padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: p.tint(1).withValues(alpha: 0.5), borderRadius: BorderRadius.circular(12)),
-                  child: Text('🖼  ${para.replaceAll(RegExp(r'^\[Figure:?\s*|\]$'), '')}',
-                      style: TextStyle(fontSize: fontSize - 3, color: p.inkSoft, fontStyle: FontStyle.italic)),
+                  decoration: BoxDecoration(
+                    color: p.tint(1).withValues(alpha: 0.5),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Pix('picture', size: 22),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          para.replaceAll(RegExp(r'^\[Figure:?\s*|\]$'), ''),
+                          style: TextStyle(fontSize: fontSize - 3, color: p.inkSoft, fontStyle: FontStyle.italic),
+                        ),
+                      ),
+                    ],
+                  ),
                 )
               : Padding(
                   padding: const EdgeInsets.only(bottom: 14),
-                  child: SelectableText(para.trim(), style: TextStyle(fontSize: fontSize, height: 1.6, color: p.ink)),
+                  child: SelectableText(
+                    para.trim(),
+                    style: TextStyle(fontSize: fontSize, height: 1.6, color: p.ink),
+                  ),
                 ),
         const SizedBox(height: 10),
         FilledButton.icon(
           onPressed: onFinish,
-          icon: Text(done ? '✓' : '🌟'),
+          icon: done ? const Icon(Icons.check_rounded) : const Pix('star', size: 20),
           label: Text(done ? 'Finished' : 'Mark as finished  (+20 XP)'),
         ),
         const SizedBox(height: 12),
-        Text('Source: OpenStax, CC BY 4.0${topic.sourceUrl == null ? '' : ' · ${topic.sourceUrl}'}',
-            style: TextStyle(fontSize: 11, color: p.inkSoft)),
+        Text(
+          'Source: OpenStax, CC BY 4.0${topic.sourceUrl == null ? '' : ' · ${topic.sourceUrl}'}',
+          style: TextStyle(fontSize: 11, color: p.inkSoft),
+        ),
       ],
     );
   }
@@ -159,7 +193,7 @@ class _TermsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
     final terms = topic.keyTerms;
-    if (terms.isEmpty) return const EmptyState(emoji: '📭', title: 'No key terms here');
+    if (terms.isEmpty) return const EmptyState(sprite: 'envelope', title: 'No key terms here');
     return ListView.separated(
       padding: const EdgeInsets.all(18),
       itemCount: terms.length,
@@ -171,11 +205,14 @@ class _TermsTab extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: p.ink.withValues(alpha: 0.12), width: 1.5),
         ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(terms[i].term, style: pixel(17, color: p.ink)),
-          const SizedBox(height: 4),
-          Text(terms[i].definition, style: TextStyle(color: p.ink, height: 1.4)),
-        ]),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(terms[i].term, style: pixel(17, color: p.ink)),
+            const SizedBox(height: 4),
+            Text(terms[i].definition, style: TextStyle(color: p.ink, height: 1.4)),
+          ],
+        ),
       ),
     );
   }
@@ -189,22 +226,24 @@ class _PracticeTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final n = ref.watch(questionsProvider(topic.id)).value?.length;
     return EmptyState(
-      emoji: '🎯',
+      sprite: 'target',
       title: 'Practice quest',
       body: '${n ?? '…'} questions on "${topic.title}".\n+10 XP for every correct answer.',
-      action: Column(children: [
-        FilledButton(onPressed: () => context.push('/quiz/${topic.id}'), child: const Text('Start quiz')),
-        const SizedBox(height: 10),
-        OutlinedButton.icon(
-          onPressed: () async {
-            final chat = await ref.read(repoProvider).newChat(topic.bookId);
-            ref.invalidate(chatsProvider);
-            if (context.mounted) context.push('/chat/${chat.id}');
-          },
-          icon: const Text('💬'),
-          label: const Text('Ask Sage about this'),
-        ),
-      ]),
+      action: Column(
+        children: [
+          FilledButton(onPressed: () => context.push('/quiz/${topic.id}'), child: const Text('Start quiz')),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: () async {
+              final chat = await ref.read(repoProvider).newChat(topic.bookId);
+              ref.invalidate(chatsProvider);
+              if (context.mounted) context.push('/chat/${chat.id}');
+            },
+            icon: const Pix('chat', size: 20),
+            label: const Text('Ask Sage about this'),
+          ),
+        ],
+      ),
     );
   }
 }

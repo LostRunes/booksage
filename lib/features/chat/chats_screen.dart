@@ -21,22 +21,26 @@ class ChatsScreen extends ConsumerWidget {
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('Which book?', style: pixel(22)),
-            const SizedBox(height: 12),
-            for (final b in books)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: ListTile(
-                  tileColor: bookTint(ctx, b.color),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  leading: Text(b.emoji, style: const TextStyle(fontSize: 28)),
-                  title: Text(b.title, style: const TextStyle(fontWeight: FontWeight.w800)),
-                  subtitle: Text(b.subject),
-                  onTap: () => Navigator.pop(ctx, b),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Which book?', style: pixel(22)),
+              const SizedBox(height: 12),
+              for (final b in books)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: ListTile(
+                    tileColor: bookTint(ctx, b.color),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    leading: Pix(b.cover, size: 34),
+                    title: Text(b.title, style: const TextStyle(fontWeight: FontWeight.w800)),
+                    subtitle: Text(b.subject),
+                    onTap: () => Navigator.pop(ctx, b),
+                  ),
                 ),
-              ),
-          ]),
+            ],
+          ),
         ),
       ),
     );
@@ -89,7 +93,7 @@ class ChatsScreen extends ConsumerWidget {
                   const SizedBox(height: 18),
                   if (list.isEmpty)
                     const EmptyState(
-                      emoji: '🦉',
+                      sprite: 'owl',
                       title: 'No chats yet',
                       body: 'Start a chat, pick a book, and ask anything about it.',
                     ),
@@ -109,11 +113,21 @@ class ChatsScreen extends ConsumerWidget {
                       child: Card(
                         child: ListTile(
                           contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                          leading: EmojiTile(c.book?['cover_emoji'] ?? '📘', size: 44, color: bookTint(context, c.book?['color'])),
-                          title: Text(c.title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontWeight: FontWeight.w800)),
-                          subtitle: Text('${c.book?['title'] ?? ''} · ${DateFormat('MMM d, h:mm a').format(c.updatedAt)}',
-                              style: TextStyle(color: p.inkSoft, fontSize: 12)),
+                          leading: SpriteTile(
+                            bookSprite(c.book?['cover_emoji']),
+                            size: 44,
+                            color: bookTint(context, c.book?['color']),
+                          ),
+                          title: Text(
+                            c.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                          subtitle: Text(
+                            '${c.book?['title'] ?? ''} · ${DateFormat('MMM d, h:mm a').format(c.updatedAt)}',
+                            style: TextStyle(color: p.inkSoft, fontSize: 12),
+                          ),
                           trailing: Icon(Icons.chevron_right_rounded, color: p.inkSoft),
                           onTap: () => context.push('/chat/${c.id}'),
                           onLongPress: () => _rename(context, ref, c),
@@ -123,8 +137,11 @@ class ChatsScreen extends ConsumerWidget {
                     const SizedBox(height: 10),
                   ],
                   if (list.isNotEmpty)
-                    Text('Long-press to rename · swipe to delete',
-                        textAlign: TextAlign.center, style: TextStyle(color: p.inkSoft, fontSize: 12)),
+                    Text(
+                      'Long-press to rename · swipe to delete',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: p.inkSoft, fontSize: 12),
+                    ),
                 ],
               ),
             ),

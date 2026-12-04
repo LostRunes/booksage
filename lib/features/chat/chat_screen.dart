@@ -10,8 +10,16 @@ import '../../data/repo.dart';
 import '../../ui/widgets.dart';
 
 const _starters = {
-  'Science': ['What does the cell membrane do?', 'How is a prokaryotic cell different from a eukaryotic cell?', 'What is ATP?'],
-  'History': ['Why did colonists protest the Stamp Act?', 'What happened at the Battle of Saratoga?', 'What were the Articles of Confederation?'],
+  'Science': [
+    'What does the cell membrane do?',
+    'How is a prokaryotic cell different from a eukaryotic cell?',
+    'What is ATP?',
+  ],
+  'History': [
+    'Why did colonists protest the Stamp Act?',
+    'What happened at the Battle of Saratoga?',
+    'What were the Articles of Confederation?',
+  ],
   'Civics': ['What is federalism?', 'What does the First Amendment protect?', 'Why was the Bill of Rights added?'],
 };
 
@@ -57,11 +65,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   void _toBottom() => WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (_scroll.hasClients) {
-          _scroll.animateTo(_scroll.position.maxScrollExtent + 200,
-              duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
-        }
-      });
+    if (_scroll.hasClients) {
+      _scroll.animateTo(
+        _scroll.position.maxScrollExtent + 200,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    }
+  });
 
   void _showSource(Source s) {
     final p = AppPalette.of(context);
@@ -71,23 +82,27 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       builder: (ctx) => DraggableScrollableSheet(
         expand: false,
         initialChildSize: .55,
-        builder: (_, sc) => ListView(controller: sc, padding: const EdgeInsets.all(22), children: [
-          Pill(s.label, tint: 1),
-          const SizedBox(height: 10),
-          Text(s.topicTitle, style: pixel(20, color: p.ink)),
-          Text(s.chapterTitle, style: TextStyle(color: p.inkSoft)),
-          const SizedBox(height: 14),
-          Text(s.content, style: const TextStyle(fontSize: 16, height: 1.6)),
-          const SizedBox(height: 18),
-          if (s.topicId != null)
-            OutlinedButton(
-              onPressed: () {
-                Navigator.pop(ctx);
-                context.push('/topic/${s.topicId}');
-              },
-              child: const Text('Open this topic'),
-            ),
-        ]),
+        builder: (_, sc) => ListView(
+          controller: sc,
+          padding: const EdgeInsets.all(22),
+          children: [
+            Pill(s.label, tint: 1),
+            const SizedBox(height: 10),
+            Text(s.topicTitle, style: pixel(20, color: p.ink)),
+            Text(s.chapterTitle, style: TextStyle(color: p.inkSoft)),
+            const SizedBox(height: 14),
+            Text(s.content, style: const TextStyle(fontSize: 16, height: 1.6)),
+            const SizedBox(height: 18),
+            if (s.topicId != null)
+              OutlinedButton(
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  context.push('/topic/${s.topicId}');
+                },
+                child: const Text('Open this topic'),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -107,66 +122,90 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         return Scaffold(
           appBar: AppBar(
             titleSpacing: 0,
-            title: Row(children: [
-              EmojiTile(c.book?['cover_emoji'] ?? '📘', size: 36, color: bookTint(context, c.book?['color'])),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(c.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: pixel(17, color: p.ink)),
-                  Text(c.book?['title'] ?? '', style: TextStyle(fontSize: 12, color: p.inkSoft)),
-                ]),
-              ),
-            ]),
-          ),
-          body: DottedBackground(
-            child: Column(children: [
-              Expanded(
-                child: msgs.isLoading && list.isEmpty
-                    ? const Loading()
-                    : ListView(
-                        controller: _scroll,
-                        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                        children: [
-                          if (list.isEmpty && _pending == null) _intro(p, c, list, subject),
-                          for (final m in list) _Bubble(message: m, onSource: _showSource),
-                          if (_pending != null) _Bubble(message: Message({'role': 'user', 'content': _pending})),
-                          if (_thinking)
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: Padding(
-                                padding: const EdgeInsets.all(8),
-                                child: Text('🦉 Sage is flipping pages…', style: pixel(13, color: p.inkSoft)),
-                              ),
-                            ),
-                        ],
+            title: Row(
+              children: [
+                SpriteTile(bookSprite(c.book?['cover_emoji']), size: 36, color: bookTint(context, c.book?['color'])),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        c.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: pixel(17, color: p.ink),
                       ),
-              ),
-              if (!widget.readOnly)
-                SafeArea(
-                  top: false,
-                  child: Container(
-                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-                    decoration: BoxDecoration(color: p.background, border: Border(top: BorderSide(color: p.border))),
-                    child: Row(children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _input,
-                          minLines: 1,
-                          maxLines: 4,
-                          textInputAction: TextInputAction.send,
-                          onSubmitted: (_) => _send(c, list),
-                          decoration: const InputDecoration(hintText: 'Ask about this book…'),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      IconButton.filled(
-                        onPressed: _thinking ? null : () => _send(c, list),
-                        icon: const Icon(Icons.arrow_upward_rounded),
-                      ),
-                    ]),
+                      Text(c.book?['title'] ?? '', style: TextStyle(fontSize: 12, color: p.inkSoft)),
+                    ],
                   ),
                 ),
-            ]),
+              ],
+            ),
+          ),
+          body: DottedBackground(
+            child: Column(
+              children: [
+                Expanded(
+                  child: msgs.isLoading && list.isEmpty
+                      ? const Loading()
+                      : ListView(
+                          controller: _scroll,
+                          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                          children: [
+                            if (list.isEmpty && _pending == null) _intro(p, c, list, subject),
+                            for (final m in list) _Bubble(message: m, onSource: _showSource),
+                            if (_pending != null) _Bubble(message: Message({'role': 'user', 'content': _pending})),
+                            if (_thinking)
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: Padding(
+                                  padding: const EdgeInsets.all(8),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Pix('owl', size: 22),
+                                      const SizedBox(width: 8),
+                                      Text('Sage is flipping pages…', style: pixel(13, color: p.inkSoft)),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                ),
+                if (!widget.readOnly)
+                  SafeArea(
+                    top: false,
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+                      decoration: BoxDecoration(
+                        color: p.background,
+                        border: Border(top: BorderSide(color: p.border)),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _input,
+                              minLines: 1,
+                              maxLines: 4,
+                              textInputAction: TextInputAction.send,
+                              onSubmitted: (_) => _send(c, list),
+                              decoration: const InputDecoration(hintText: 'Ask about this book…'),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          IconButton.filled(
+                            onPressed: _thinking ? null : () => _send(c, list),
+                            icon: const Icon(Icons.arrow_upward_rounded),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         );
       },
@@ -174,19 +213,22 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   Widget _intro(AppPalette p, Chat c, List<Message> list, String? subject) => Padding(
-        padding: const EdgeInsets.only(top: 30),
-        child: Column(children: [
-          const Text('🦉', style: TextStyle(fontSize: 56)),
-          Text('Ask me anything', style: pixel(22, color: p.ink)),
-          Text('I answer only from ${c.book?['title'] ?? 'this book'}.', style: TextStyle(color: p.inkSoft)),
-          const SizedBox(height: 18),
-          for (final (i, s) in (_starters[subject] ?? const <String>[]).indexed)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Pill(s, tint: i, onTap: widget.readOnly ? null : () => _send(c, list, s)),
-            ),
-        ]),
-      );
+    padding: const EdgeInsets.only(top: 30),
+    child: Column(
+      children: [
+        const Pix('owl', size: 72),
+        const SizedBox(height: 6),
+        Text('Ask me anything', style: pixel(22, color: p.ink)),
+        Text('I answer only from ${c.book?['title'] ?? 'this book'}.', style: TextStyle(color: p.inkSoft)),
+        const SizedBox(height: 18),
+        for (final (i, s) in (_starters[subject] ?? const <String>[]).indexed)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Pill(s, tint: i, onTap: widget.readOnly ? null : () => _send(c, list, s)),
+          ),
+      ],
+    ),
+  );
 }
 
 class _Bubble extends StatelessWidget {
@@ -215,30 +257,37 @@ class _Bubble extends StatelessWidget {
             ),
             border: Border.all(color: p.border, width: 1.5),
           ),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            user
-                ? Text(message.content, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600))
-                : MarkdownBody(
-                    data: message.content,
-                    selectable: true,
-                    styleSheet: MarkdownStyleSheet.fromTheme(Theme.of(context)).copyWith(
-                      p: TextStyle(fontSize: 15, height: 1.5, color: p.ink),
-                      blockquoteDecoration: BoxDecoration(
-                        color: p.tint(1).withValues(alpha: 0.5),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border(left: BorderSide(color: p.primary, width: 4)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              user
+                  ? Text(message.content, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600))
+                  : MarkdownBody(
+                      data: message.content,
+                      selectable: true,
+                      styleSheet: MarkdownStyleSheet.fromTheme(Theme.of(context)).copyWith(
+                        p: TextStyle(fontSize: 15, height: 1.5, color: p.ink),
+                        blockquoteDecoration: BoxDecoration(
+                          color: p.tint(1).withValues(alpha: 0.5),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border(left: BorderSide(color: p.primary, width: 4)),
+                        ),
+                        blockquotePadding: const EdgeInsets.all(12),
                       ),
-                      blockquotePadding: const EdgeInsets.all(12),
                     ),
-                  ),
-            if (message.sources.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Wrap(spacing: 6, runSpacing: 6, children: [
-                for (final (i, s) in message.sources.indexed)
-                  Pill(s.label, tint: i + 1, icon: Icons.bookmark_outline_rounded, onTap: () => onSource?.call(s)),
-              ]),
+              if (message.sources.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final (i, s) in message.sources.indexed)
+                      Pill(s.label, tint: i + 1, icon: Icons.bookmark_outline_rounded, onTap: () => onSource?.call(s)),
+                  ],
+                ),
+              ],
             ],
-          ]),
+          ),
         ),
       ),
     );

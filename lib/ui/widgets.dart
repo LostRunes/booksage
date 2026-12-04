@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
 import '../core/theme/palettes.dart';
+import 'pixel_art.dart';
+
+export 'pixel_art.dart';
 
 /// Dotted journal paper behind a screen.
 class DottedBackground extends StatelessWidget {
@@ -42,7 +45,7 @@ class TabCard extends StatelessWidget {
     super.key,
     required this.label,
     required this.child,
-    this.emoji,
+    this.sprite,
     this.tint = 0,
     this.trailing,
     this.footer,
@@ -50,7 +53,7 @@ class TabCard extends StatelessWidget {
   });
 
   final String label;
-  final String? emoji;
+  final String? sprite;
   final int tint;
   final Widget child;
   final Widget? trailing;
@@ -79,10 +82,13 @@ class TabCard extends StatelessWidget {
                   right: BorderSide(color: p.border, width: 1.5),
                 ),
               ),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                if (emoji != null) ...[Text(emoji!, style: const TextStyle(fontSize: 15)), const SizedBox(width: 6)],
-                Text(label.toUpperCase(), style: pixel(13, color: p.ink)),
-              ]),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (sprite != null) ...[Pix(sprite!, size: 18), const SizedBox(width: 6)],
+                  Text(label.toUpperCase(), style: pixel(13, color: p.ink)),
+                ],
+              ),
             ),
             const Spacer(),
             if (trailing != null) Padding(padding: const EdgeInsets.only(right: 6, bottom: 2), child: trailing!),
@@ -94,21 +100,31 @@ class TabCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: p.border, width: 1.5),
             boxShadow: [
-              BoxShadow(color: p.border.withValues(alpha: p.isDark ? 0.0 : 0.7), offset: const Offset(0, 4)),
+              BoxShadow(
+                color: p.border.withValues(alpha: p.isDark ? 0.0 : 0.7),
+                offset: const Offset(0, 4),
+              ),
             ],
           ),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Padding(padding: padding, child: child),
-            if (footer != null)
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                decoration: BoxDecoration(
-                  color: tabColor.withValues(alpha: 0.6),
-                  borderRadius: const BorderRadius.vertical(bottom: Radius.circular(16)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(padding: padding, child: child),
+              if (footer != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  decoration: BoxDecoration(
+                    color: tabColor.withValues(alpha: 0.6),
+                    borderRadius: const BorderRadius.vertical(bottom: Radius.circular(16)),
+                  ),
+                  child: Text(
+                    footer!,
+                    textAlign: TextAlign.center,
+                    style: pixel(11, color: p.inkSoft),
+                  ),
                 ),
-                child: Text('✦ ${footer!} ✦', textAlign: TextAlign.center, style: pixel(11, color: p.inkSoft)),
-              ),
-          ]),
+            ],
+          ),
         ),
       ],
     );
@@ -151,11 +167,11 @@ class PixelBar extends StatelessWidget {
 
 /// Rounded sticker with a slight tilt, like the journal stickers.
 class Sticker extends StatelessWidget {
-  const Sticker({super.key, required this.text, this.tint = 0, this.angle = -0.03, this.emoji});
+  const Sticker({super.key, required this.text, this.tint = 0, this.angle = -0.03, this.sprite});
   final String text;
   final int tint;
   final double angle;
-  final String? emoji;
+  final String? sprite;
 
   @override
   Widget build(BuildContext context) {
@@ -169,10 +185,15 @@ class Sticker extends StatelessWidget {
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: p.ink.withValues(alpha: 0.15), width: 1.5),
         ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (emoji != null) ...[Text(emoji!, style: const TextStyle(fontSize: 22)), const SizedBox(width: 10)],
-          Flexible(child: Text(text, style: pixel(15, color: p.ink))),
-        ]),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (sprite != null) ...[Pix(sprite!, size: 30), const SizedBox(width: 10)],
+            Flexible(
+              child: Text(text, style: pixel(15, color: p.ink)),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -180,11 +201,12 @@ class Sticker extends StatelessWidget {
 
 /// Small rounded label like "3 tasks" or "Ch. 4 · p. 12".
 class Pill extends StatelessWidget {
-  const Pill(this.text, {super.key, this.tint = 0, this.onTap, this.icon});
+  const Pill(this.text, {super.key, this.tint = 0, this.onTap, this.icon, this.sprite});
   final String text;
   final int tint;
   final VoidCallback? onTap;
   final IconData? icon;
+  final String? sprite;
 
   @override
   Widget build(BuildContext context) {
@@ -197,20 +219,27 @@ class Pill extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (icon != null) ...[Icon(icon, size: 14, color: p.ink), const SizedBox(width: 4)],
-            Text(text, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.ink)),
-          ]),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[Icon(icon, size: 14, color: p.ink), const SizedBox(width: 4)],
+              if (sprite != null) ...[Pix(sprite!, size: 16), const SizedBox(width: 5)],
+              Text(
+                text,
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.ink),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// Emoji in a rounded square tile.
-class EmojiTile extends StatelessWidget {
-  const EmojiTile(this.emoji, {super.key, this.color, this.size = 48});
-  final String emoji;
+/// A pixel-art sprite in a rounded square tile.
+class SpriteTile extends StatelessWidget {
+  const SpriteTile(this.sprite, {super.key, this.color, this.size = 48});
+  final String sprite;
   final Color? color;
   final double size;
 
@@ -226,14 +255,14 @@ class EmojiTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(size * 0.3),
         border: Border.all(color: p.ink.withValues(alpha: 0.12), width: 1.5),
       ),
-      child: Text(emoji, style: TextStyle(fontSize: size * 0.5)),
+      child: Pix(sprite, size: size * 0.62),
     );
   }
 }
 
 class EmptyState extends StatelessWidget {
-  const EmptyState({super.key, required this.emoji, required this.title, this.body, this.action});
-  final String emoji;
+  const EmptyState({super.key, required this.sprite, required this.title, this.body, this.action});
+  final String sprite;
   final String title;
   final String? body;
   final Widget? action;
@@ -244,16 +273,27 @@ class EmptyState extends StatelessWidget {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(emoji, style: const TextStyle(fontSize: 52)),
-          const SizedBox(height: 12),
-          Text(title, textAlign: TextAlign.center, style: pixel(18, color: p.ink)),
-          if (body != null) ...[
-            const SizedBox(height: 6),
-            Text(body!, textAlign: TextAlign.center, style: TextStyle(color: p.inkSoft)),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Pix(sprite, size: 64),
+            const SizedBox(height: 12),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: pixel(18, color: p.ink),
+            ),
+            if (body != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                body!,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: p.inkSoft),
+              ),
+            ],
+            if (action != null) ...[const SizedBox(height: 16), action!],
           ],
-          if (action != null) ...[const SizedBox(height: 16), action!],
-        ]),
+        ),
       ),
     );
   }
@@ -266,11 +306,11 @@ class ErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => EmptyState(
-        emoji: '🍂',
-        title: 'Something went wrong',
-        body: '$error',
-        action: onRetry == null ? null : OutlinedButton(onPressed: onRetry, child: const Text('Try again')),
-      );
+    sprite: 'leaf_autumn',
+    title: 'Something went wrong',
+    body: '$error',
+    action: onRetry == null ? null : OutlinedButton(onPressed: onRetry, child: const Text('Try again')),
+  );
 }
 
 class Loading extends StatelessWidget {

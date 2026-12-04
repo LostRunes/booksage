@@ -105,7 +105,7 @@ flutter run --dart-define-from-file=.env
 flutter build apk --release --dart-define-from-file=.env
 ```
 
-Demo logins (password `BookSage#2026`): `student@booksage.demo`, `student2@booksage.demo`, `student3@booksage.demo`, `teacher@booksage.demo`. The login screen has one-tap demo chips.
+Demo logins (password `BookSage#2026`): `student@booksage.demo`, `student2@booksage.demo`, `student3@booksage.demo`, `teacher@booksage.demo`. School IDs and free IDs for new accounts: [docs/TEST_ACCOUNTS.md](docs/TEST_ACCOUNTS.md). How to use the app: [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
 
 **Needs you:** `python tools/notify_me.py "message"` beeps and says "Claude needs you" until Ctrl+Space.
 

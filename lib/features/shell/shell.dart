@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/repo.dart';
 import '../../ui/widgets.dart';
 import '../auth/verify_school_id_screen.dart';
+import '../tour/tour.dart';
 import '../chat/chats_screen.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../home/home_screen.dart';
@@ -36,19 +37,42 @@ class _ShellState extends ConsumerState<Shell> {
           const ChatsScreen(),
           const ProfileScreen(),
         ];
-        return Scaffold(
-          body: IndexedStack(index: _index, children: pages),
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: _index,
-            onDestinationSelected: (i) => setState(() => _index = i),
-            destinations: [
-              teacher
-                  ? const NavigationDestination(icon: Icon(Icons.insights_outlined), selectedIcon: Icon(Icons.insights), label: 'Dashboard')
-                  : const NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
-              const NavigationDestination(icon: Icon(Icons.menu_book_outlined), selectedIcon: Icon(Icons.menu_book_rounded), label: 'Library'),
-              const NavigationDestination(icon: Icon(Icons.chat_bubble_outline_rounded), selectedIcon: Icon(Icons.chat_bubble_rounded), label: 'Ask Sage'),
-              const NavigationDestination(icon: Icon(Icons.face_outlined), selectedIcon: Icon(Icons.face_rounded), label: 'Me'),
-            ],
+        return TourLauncher(
+          child: Scaffold(
+            body: IndexedStack(index: _index, children: pages),
+            bottomNavigationBar: NavigationBar(
+              key: TourKeys.navBar,
+              selectedIndex: _index,
+              onDestinationSelected: (i) => setState(() => _index = i),
+              destinations: [
+                teacher
+                    ? const NavigationDestination(
+                        icon: Icon(Icons.insights_outlined),
+                        selectedIcon: Icon(Icons.insights),
+                        label: 'Dashboard',
+                      )
+                    : const NavigationDestination(
+                        icon: Icon(Icons.home_outlined),
+                        selectedIcon: Icon(Icons.home_rounded),
+                        label: 'Home',
+                      ),
+                const NavigationDestination(
+                  icon: Icon(Icons.menu_book_outlined),
+                  selectedIcon: Icon(Icons.menu_book_rounded),
+                  label: 'Library',
+                ),
+                const NavigationDestination(
+                  icon: Icon(Icons.chat_bubble_outline_rounded),
+                  selectedIcon: Icon(Icons.chat_bubble_rounded),
+                  label: 'Ask Sage',
+                ),
+                const NavigationDestination(
+                  icon: Icon(Icons.face_outlined),
+                  selectedIcon: Icon(Icons.face_rounded),
+                  label: 'Me',
+                ),
+              ],
+            ),
           ),
         );
       },

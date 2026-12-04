@@ -10,13 +10,105 @@ import 'dart:math' as math;
 /// 6) keep them in book order and add the key-term definition.
 class LocalAnswerer {
   static const _stop = {
-    'a', 'an', 'the', 'and', 'or', 'but', 'of', 'to', 'in', 'on', 'at', 'for', 'by', 'with', 'from', 'as', 'is', 'are',
-    'was', 'were', 'be', 'been', 'being', 'do', 'does', 'did', 'what', 'which', 'who', 'whom', 'whose', 'why', 'how',
-    'when', 'where', 'that', 'this', 'these', 'those', 'it', 'its', 'they', 'them', 'their', 'he', 'she', 'his', 'her',
-    'i', 'me', 'my', 'you', 'your', 'we', 'our', 'can', 'could', 'would', 'should', 'will', 'about', 'tell', 'explain',
-    'describe', 'please', 'mean', 'means', 'define', 'definition', 'again', 'more', 'some', 'any', 'into', 'than',
-    'then', 'so', 'if', 'not', 'no', 'yes', 'there', 'here', 'also', 'just', 'like', 'book', 'chapter', 'simple',
-    'simply', 'words', 'give', 'example', 'examples', 'happen', 'happened', 'have', 'has', 'had',
+    'a',
+    'an',
+    'the',
+    'and',
+    'or',
+    'but',
+    'of',
+    'to',
+    'in',
+    'on',
+    'at',
+    'for',
+    'by',
+    'with',
+    'from',
+    'as',
+    'is',
+    'are',
+    'was',
+    'were',
+    'be',
+    'been',
+    'being',
+    'do',
+    'does',
+    'did',
+    'what',
+    'which',
+    'who',
+    'whom',
+    'whose',
+    'why',
+    'how',
+    'when',
+    'where',
+    'that',
+    'this',
+    'these',
+    'those',
+    'it',
+    'its',
+    'they',
+    'them',
+    'their',
+    'he',
+    'she',
+    'his',
+    'her',
+    'i',
+    'me',
+    'my',
+    'you',
+    'your',
+    'we',
+    'our',
+    'can',
+    'could',
+    'would',
+    'should',
+    'will',
+    'about',
+    'tell',
+    'explain',
+    'describe',
+    'please',
+    'mean',
+    'means',
+    'define',
+    'definition',
+    'again',
+    'more',
+    'some',
+    'any',
+    'into',
+    'than',
+    'then',
+    'so',
+    'if',
+    'not',
+    'no',
+    'yes',
+    'there',
+    'here',
+    'also',
+    'just',
+    'like',
+    'book',
+    'chapter',
+    'simple',
+    'simply',
+    'words',
+    'give',
+    'example',
+    'examples',
+    'happen',
+    'happened',
+    'have',
+    'has',
+    'had',
   };
 
   /// Very light stemmer: enough to match "membranes" with "membrane", "taxed" with "tax".
@@ -50,8 +142,26 @@ class LocalAnswerer {
   }
 
   static const _cues = {
-    QuestionType.what: [' is a ', ' is the ', ' are ', ' refers to ', ' is called ', ' known as ', ' means ', ' defined '],
-    QuestionType.why: [' because ', ' due to ', ' led to ', ' result', ' caused ', ' in order to ', ' so that ', ' reason'],
+    QuestionType.what: [
+      ' is a ',
+      ' is the ',
+      ' are ',
+      ' refers to ',
+      ' is called ',
+      ' known as ',
+      ' means ',
+      ' defined ',
+    ],
+    QuestionType.why: [
+      ' because ',
+      ' due to ',
+      ' led to ',
+      ' result',
+      ' caused ',
+      ' in order to ',
+      ' so that ',
+      ' reason',
+    ],
     QuestionType.how: [' by ', ' through ', ' process ', ' first ', ' then ', ' allows ', ' works '],
     QuestionType.when: [],
     QuestionType.who: [],
@@ -68,7 +178,9 @@ class LocalAnswerer {
     String previousQuestion = '',
   }) {
     var qWords = keywords(question);
-    final vague = qWords.length < 2 || RegExp(r'\b(it|that|this|they|them|those|these|again|more)\b', caseSensitive: false).hasMatch(question);
+    final vague =
+        qWords.length < 2 ||
+        RegExp(r'\b(it|that|this|they|them|those|these|again|more)\b', caseSensitive: false).hasMatch(question);
     if (vague && previousQuestion.isNotEmpty) qWords = [...qWords, ...keywords(previousQuestion)];
     final qSet = qWords.toSet();
     final qPairs = {for (var i = 0; i + 1 < qWords.length; i++) '${qWords[i]} ${qWords[i + 1]}'};
@@ -108,15 +220,15 @@ class LocalAnswerer {
           .where((s) => s.length > 30);
       for (final (si, s) in parts.indexed) {
         final kw = keywords(s);
-        sentences.add(_Sentence(s, pi, si, kw.toSet(), {for (var i = 0; i + 1 < kw.length; i++) '${kw[i]} ${kw[i + 1]}'}));
+        sentences.add(
+          _Sentence(s, pi, si, kw.toSet(), {for (var i = 0; i + 1 < kw.length; i++) '${kw[i]} ${kw[i + 1]}'}),
+        );
       }
     }
 
     // Rarer question words count more (inverse document frequency over the candidate sentences).
     final n = sentences.length.toDouble();
-    final idf = {
-      for (final w in qSet) w: math.log(1 + n / (1 + sentences.where((s) => s.words.contains(w)).length)),
-    };
+    final idf = {for (final w in qSet) w: math.log(1 + n / (1 + sentences.where((s) => s.words.contains(w)).length))};
 
     for (final s in sentences) {
       final matched = qSet.where(s.words.contains);

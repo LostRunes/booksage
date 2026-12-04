@@ -9,10 +9,7 @@ TextStyle pixel(double size, {Color? color, FontWeight weight = FontWeight.w600}
     GoogleFonts.pixelifySans(fontSize: size, color: color, fontWeight: weight, letterSpacing: 0.6);
 
 ThemeData buildTheme(AppPalette p) {
-  final scheme = ColorScheme.fromSeed(
-    seedColor: p.primary,
-    brightness: p.brightness,
-  ).copyWith(
+  final scheme = ColorScheme.fromSeed(seedColor: p.primary, brightness: p.brightness).copyWith(
     primary: p.primary,
     onPrimary: p.onPrimary,
     secondary: p.secondary,
@@ -44,15 +41,27 @@ ThemeData buildTheme(AppPalette p) {
       color: p.paper,
       elevation: 0,
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: radius, side: BorderSide(color: p.border, width: 1.5)),
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: BorderSide(color: p.border, width: 1.5),
+      ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: p.paper,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      border: OutlineInputBorder(borderRadius: radius, borderSide: BorderSide(color: p.border, width: 1.5)),
-      enabledBorder: OutlineInputBorder(borderRadius: radius, borderSide: BorderSide(color: p.border, width: 1.5)),
-      focusedBorder: OutlineInputBorder(borderRadius: radius, borderSide: BorderSide(color: p.primary, width: 2)),
+      border: OutlineInputBorder(
+        borderRadius: radius,
+        borderSide: BorderSide(color: p.border, width: 1.5),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: radius,
+        borderSide: BorderSide(color: p.border, width: 1.5),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: radius,
+        borderSide: BorderSide(color: p.primary, width: 2),
+      ),
       hintStyle: TextStyle(color: p.inkSoft),
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -85,9 +94,12 @@ ThemeData buildTheme(AppPalette p) {
       indicatorColor: p.tint(0),
       elevation: 0,
       height: 68,
-      labelTextStyle: WidgetStatePropertyAll(GoogleFonts.nunito(fontSize: 12, fontWeight: FontWeight.w700, color: p.ink)),
+      labelTextStyle: WidgetStatePropertyAll(
+        GoogleFonts.nunito(fontSize: 12, fontWeight: FontWeight.w700, color: p.ink),
+      ),
       iconTheme: WidgetStateProperty.resolveWith(
-          (s) => IconThemeData(color: s.contains(WidgetState.selected) ? p.ink : p.inkSoft)),
+        (s) => IconThemeData(color: s.contains(WidgetState.selected) ? p.ink : p.inkSoft),
+      ),
     ),
     dividerTheme: DividerThemeData(color: p.border, thickness: 1),
     snackBarTheme: SnackBarThemeData(

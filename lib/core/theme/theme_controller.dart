@@ -4,12 +4,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Overridden in main() with the loaded instance.
 final prefsProvider = Provider<SharedPreferences>((ref) => throw UnimplementedError());
 
-/// 'system' (Matcha by day, Forest Night by night) or a palette id.
+/// A palette id (default 'matcha', Matcha Latte) or 'system' (Matcha by day, Forest Night by night).
 class ThemeController extends Notifier<String> {
   static const _key = 'theme_id';
 
   @override
-  String build() => ref.read(prefsProvider).getString(_key) ?? 'system';
+  String build() => ref.read(prefsProvider).getString(_key) ?? 'matcha';
 
   void set(String id) {
     state = id;

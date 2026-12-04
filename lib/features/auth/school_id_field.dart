@@ -60,8 +60,8 @@ class _SchoolIdFieldState extends ConsumerState<SchoolIdField> {
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
     final (String? text, Color? color) = switch (_status) {
-      'student' => ('🎒 Student ID, ready to use', p.success),
-      'teacher' => ('🍎 Teacher ID, ready to use', p.success),
+      'student' => ('Student ID, ready to use', p.success),
+      'teacher' => ('Teacher ID, ready to use', p.success),
       'taken' => ('This ID is already linked to another account', p.danger),
       'invalid' => ('ID not found. Check the ID your school gave you', p.danger),
       _ => (null, null),
@@ -80,7 +80,10 @@ class _SchoolIdFieldState extends ConsumerState<SchoolIdField> {
         hintText: 'School ID, e.g. STU-XXXXXX',
         prefixIcon: const Icon(Icons.badge_outlined),
         suffixIcon: _checking
-            ? const Padding(padding: EdgeInsets.all(14), child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)))
+            ? const Padding(
+                padding: EdgeInsets.all(14),
+                child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+              )
             : null,
         helperText: text ?? 'Given to you by your school: STU-… for students, TCH-… for teachers',
         helperMaxLines: 2,
