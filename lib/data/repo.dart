@@ -224,8 +224,16 @@ class Repo {
       final seen = hits.map((h) => h.chunkId).toSet();
       hits = [...hits, ...more.where((h) => !seen.contains(h.chunkId))];
     }
+    // Fix typos against the book's own words ("mitocondria" -> "mitochondria") so the
+    // offline helper matches sentences too. The passage search already does this in the database.
+    var fixed = question;
+    try {
+      fixed = await sb.rpc('fix_spelling', params: {'p_book': chat.bookId, 'p_query': question}) as String;
+    } catch (_) {
+      // older database without fix_spelling: use the question as typed
+    }
     final local = LocalAnswerer.answer(
-      question: question,
+      question: fixed,
       passages: hits.map((h) => h.m).toList(),
       glossary: await glossary(chat.bookId),
       previousQuestion: lastQ,

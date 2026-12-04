@@ -8,7 +8,7 @@ import pathlib
 import re
 import sys
 
-from supa import rest
+from supa import call, rest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CHUNK_CHARS, OVERLAP_CHARS, WORDS_PER_PAGE = 800, 150, 350
@@ -96,3 +96,8 @@ if __name__ == "__main__":
     files = [pathlib.Path(a) for a in sys.argv[1:]] or sorted((ROOT / "content").glob("*.json"))
     for f in files:
         seed(f)
+    # Rebuild the word list used for spelling-tolerant search (supabase/migrations/003_fuzzy_search.sql).
+    try:
+        print("search vocabulary:", call("POST", "/rest/v1/rpc/refresh_book_vocab", {}), "words")
+    except RuntimeError as e:
+        print("skipped vocabulary refresh (run migration 003 first):", e)

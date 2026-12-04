@@ -7,10 +7,11 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const GROQ_KEY = Deno.env.get("GROQ_API_KEY") ?? "";
 const GEMINI_KEY = Deno.env.get("GEMINI_API_KEY") ?? "";
-// Groq is fastest (under 1 s); Gemini and Gemma are the backups if Groq is down or rate-limited.
+// Order: Groq (fastest) → Gemini → Gemma 4. Each is tried only if the one before fails or is rate-limited;
+// if all fail, the app answers with its own offline algorithm.
 const MODELS = [
   ...(GROQ_KEY ? ["groq:openai/gpt-oss-120b", "groq:qwen/qwen3.8-27b", "groq:openai/gpt-oss-20b"] : []),
-  ...(GEMINI_KEY ? ["gemini-flash-lite-latest", "gemini-3.1-flash-lite", "gemma-4-26b-a4b-it"] : []),
+  ...(GEMINI_KEY ? ["gemini-flash-lite-latest", "gemini-3.1-flash-lite", "gemma-4-26b-a4b-it", "gemma-4-31b-it"] : []),
 ];
 const HISTORY = 10;
 const cors = {
@@ -37,7 +38,7 @@ async function withTimeout<T>(ms: number, run: (signal: AbortSignal) => Promise<
 }
 
 function groq(model: string, system: string, msgs: Msg[], maxTokens: number) {
-  return withTimeout(12000, async (signal) => {
+  return withTimeout(10000, async (signal) => {
     const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${GROQ_KEY}` },
@@ -61,7 +62,7 @@ function groq(model: string, system: string, msgs: Msg[], maxTokens: number) {
 }
 
 function gemini(model: string, system: string, msgs: Msg[], maxTokens: number) {
-  return withTimeout(15000, async (signal) => {
+  return withTimeout(10000, async (signal) => {
     const contents = msgs.map((m) => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content }] }));
     // Gemma models take no system instruction field, so the rules go into the first turn instead.
     const isGemma = model.startsWith("gemma");
@@ -88,9 +89,18 @@ function gemini(model: string, system: string, msgs: Msg[], maxTokens: number) {
   });
 }
 
+// The app waits 30 s, then answers offline. Stop starting new models after 18 s (each has 10 s max) so the
+// server never saves a late second answer after the app has already given one.
+const BUDGET_MS = 18000;
+
 async function firstThatAnswers(system: string, msgs: Msg[], maxTokens = 700) {
   const errors: string[] = [];
+  const start = Date.now();
   for (const m of MODELS) {
+    if (Date.now() - start > BUDGET_MS) {
+      errors.push("time budget used up");
+      break;
+    }
     try {
       const text = m.startsWith("groq:")
         ? await groq(m.slice(5), system, msgs, maxTokens)
@@ -131,6 +141,84 @@ async function findPassages(sb: ReturnType<typeof createClient>, bookId: string,
   return mixed;
 }
 
+// ---------- chapter requests: "summarise chapter 1", "first chapter", "chaptr 6 overview" ----------
+const WORD_NUM: Record<string, number> = {
+  one: 1, two: 2, three: 3, four: 4, five: 5, first: 1, "1st": 1, second: 2, "2nd": 2, third: 3, "3rd": 3,
+  fourth: 4, "4th": 4, fifth: 5, "5th": 5,
+};
+// "ch", "chap", "chapter" and misspellings like "chaptr", "chpter".
+const CH = String.raw`(?:ch|ch\w*p\w*)\.?`;
+
+/** The chapter a question names: a number, "last", or null if it names none. */
+function chapterAsked(q: string): number | "last" | null {
+  const n = q.match(new RegExp(String.raw`\b${CH}\s*(\d+|one|two|three|four|five)\b`, "i"));
+  if (n) return WORD_NUM[n[1].toLowerCase()] ?? Number(n[1]);
+  const o = q.match(new RegExp(String.raw`\b(first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th|last|final)\s+${CH}`, "i"));
+  if (o) return /last|final/i.test(o[1]) ? "last" : WORD_NUM[o[1].toLowerCase()];
+  return null;
+}
+
+type ChapterContext = { note: string; text: string; sources: Passage[] };
+
+/**
+ * For questions about a whole chapter, give the AI the chapter's outline (every section's summary,
+ * objectives and key terms) instead of a few search hits. Chapters in the app are a slice of the
+ * real book (e.g. U.S. History 5-7), so "chapter 1" is read as the first chapter here, with a note.
+ */
+async function chapterContext(sb: ReturnType<typeof createClient>, bookId: string, question: string, history: Msg[]) {
+  let asked = chapterAsked(question);
+  if (asked === null && isFollowUp(question)) {
+    // "ask me questions on it" right after "summarise chapter 5"
+    const lastQ = [...history].reverse().find((m) => m.role === "user")?.content ?? "";
+    asked = chapterAsked(lastQ);
+  }
+  if (asked === null) return null;
+
+  const { data: chapters } = await sb.from("chapters").select("id, number, title").eq("book_id", bookId)
+    .order("number", { ascending: true });
+  const list = (chapters ?? []) as { id: string; number: number; title: string }[];
+  if (!list.length) return null;
+  const range = list.map((c) => `Chapter ${c.number}: ${c.title}`).join("; ");
+
+  let chapter = asked === "last" ? list[list.length - 1] : list.find((c) => c.number === asked);
+  let note = "";
+  if (!chapter && typeof asked === "number" && asked >= 1 && asked <= list.length) {
+    chapter = list[asked - 1];
+    note = `This app includes ${range}. The student said "chapter ${asked}"; treat it as the chapter in position ` +
+      `${asked} here, which is Chapter ${chapter.number}: ${chapter.title}. Say this in one short sentence first.`;
+  }
+  if (!chapter) {
+    return { note: `The student asked about a chapter that is not in this app. The app includes: ${range}. ` +
+      `Tell them which chapters they can ask about.`, text: "", sources: [] } as ChapterContext;
+  }
+
+  const { data: topics } = await sb.from("topics")
+    .select("id, number, title, summary, learning_objectives, key_terms")
+    .eq("chapter_id", chapter.id).order("sort_order", { ascending: true });
+  const { data: chunks } = await sb.from("chunks").select("id, topic_id, page, content, seq")
+    .eq("chapter_id", chapter.id).order("seq", { ascending: true }).limit(500);
+
+  const sources: Passage[] = [];
+  const parts: string[] = [];
+  for (const t of (topics ?? []) as Record<string, unknown>[]) {
+    const objectives = ((t.learning_objectives as string[]) ?? []).join("; ");
+    const terms = ((t.key_terms as { term: string; definition: string }[]) ?? [])
+      .map((k) => `${k.term}: ${k.definition}`).join("; ");
+    parts.push(`--- Source: (Ch. ${chapter.number} · ${t.number} ${t.title}) ---\n` +
+      `Section summary: ${t.summary ?? ""}\n` + (objectives ? `Learning objectives: ${objectives}\n` : "") +
+      (terms ? `Key terms: ${terms}` : ""));
+    const first = ((chunks ?? []) as Record<string, unknown>[]).find((c) => c.topic_id === t.id);
+    if (first) {
+      sources.push({
+        chunk_id: first.id as number, chapter_id: chapter.id, topic_id: t.id as string, chapter_number: chapter.number,
+        chapter_title: chapter.title, topic_number: t.number as string, topic_title: t.title as string,
+        page: first.page as number, content: first.content as string,
+      });
+    }
+  }
+  return { note, text: `Outline of Chapter ${chapter.number}: ${chapter.title}\n\n${parts.join("\n\n")}`, sources };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
@@ -151,7 +239,10 @@ Deno.serve(async (req) => {
       .order("id", { ascending: false }).limit(HISTORY);
     const history: Msg[] = (recent ?? []).reverse();
 
-    const passages = await findPassages(sb, chat.book_id, question, history);
+    const chap = await chapterContext(sb, chat.book_id, question, history);
+    const hits = await findPassages(sb, chat.book_id, question, history);
+    // Whole-chapter questions: the outline leads, plus a few passages for detail.
+    const passages = chap ? [...chap.sources, ...hits.slice(0, chap.sources.length ? 3 : 6)] : hits;
 
     const system =
       `You are Sage, a warm study buddy for US high-school students, answering about the textbook "${bookTitle}".\n` +
@@ -159,12 +250,18 @@ Deno.serve(async (req) => {
       `- If the passages don't answer it, say: "The book doesn't cover that." and suggest what the book does cover nearby.\n` +
       `- Write simply and clearly, 2 short paragraphs or a few bullet points at most. Use **bold** for key terms. Never use emojis.\n` +
       `- Never write passage numbers like "[1]" or "Passage 2". End with the source, copied exactly from the "Source:" line of the passage you used, e.g. (Ch. 4 · 4.2 Prokaryotic Cells).\n` +
+      `- For a chapter summary, go through its sections in order with a short bullet each, using the chapter outline.\n` +
+      `- Students often misspell words; work out what they meant from the book's terms.\n` +
       `- Use the conversation so far to understand follow-ups like "explain that again".` +
       (chat.summary ? `\nSummary of the earlier conversation: ${chat.summary}` : "");
 
-    const context = passages.length
-      ? passages.map((p) => `--- Source: (Ch. ${p.chapter_number} · ${p.topic_number} ${p.topic_title}) ---\n${p.content}`).join("\n\n")
-      : "(no matching passages found)";
+    const searchText = (chap ? hits.slice(0, chap.sources.length ? 3 : 6) : hits)
+      .map((p) => `--- Source: (Ch. ${p.chapter_number} · ${p.topic_number} ${p.topic_title}) ---\n${p.content}`).join("\n\n");
+    const context = [
+      chap?.note ? `Note: ${chap.note}` : "",
+      chap?.text ?? "",
+      searchText,
+    ].filter(Boolean).join("\n\n") || "(no matching passages found)";
     const msgs: Msg[] = [
       ...history.map((m) => ({ role: m.role === "user" ? "user" : "assistant", content: m.content })),
       { role: "user", content: `Passages:\n${context}\n\nQuestion: ${question}` },
@@ -172,13 +269,14 @@ Deno.serve(async (req) => {
 
     let answer: string, model: string;
     try {
-      ({ text: answer, model } = await firstThatAnswers(system, msgs));
+      ({ text: answer, model } = await firstThatAnswers(system, msgs, chap ? 1000 : 700));
     } catch (e) {
       // Nothing saved: the app falls back to its offline answerer.
       return json({ error: "ai_unavailable", detail: String(e), passages }, 503);
     }
     // "(Source: (Ch. 4 · 4.2 X))", "(Source: Ch. ...)" or "Source: (Ch. ...)" → "(Ch. 4 · 4.2 X)"
     answer = answer.replace(/\(?Source:\s*\(?(Ch\.[^)]*)\)?\)?/g, "($1)");
+    answer = answer.replace(/\s*\(Source:\s*\)/g, "").trim();
 
     const top = passages[0];
     const base = { chat_id, user_id: user.id, book_id: chat.book_id, chapter_id: top?.chapter_id ?? null, topic_id: top?.topic_id ?? null };
