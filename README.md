@@ -1,122 +1,93 @@
 # BookSage
 
-An AI study companion that answers questions from two books. Students ask in plain language and get answers grounded in the book text. Teachers see what students ask about, on a dashboard with graphs.
+A study app for high-school students, built with Flutter and Supabase. Students pick a textbook and ask questions in plain language, and the answers come only from that book, with the chapter, section and page cited. Teachers get the same library and chat, plus a dashboard with graphs of what students are asking.
 
-Built as the take-home assignment for the **Dumroo.ai Mobile Developer Intern** role (dev round with Thakur Harish, 3 Dec 2026).
+- How to use the app: [docs/USER_GUIDE.md](docs/USER_GUIDE.md)
+- Test accounts and school IDs: [docs/TEST_ACCOUNTS.md](docs/TEST_ACCOUNTS.md)
 
----
+## Features
 
-## The assignment (what Dumroo asked for)
+**Students**
+- Sign in with email or Google. Every account claims a school ID: `STU-…` makes it a student account, `TCH-…` a teacher account. The database sets the role, so nobody can make themselves a teacher.
+- Three textbooks, split into chapters, topics and passages. Each topic has the text, key terms and a short quiz.
+- **Ask Sage:** answers come from the book only, with source chips that show the exact passage. Spelling mistakes are corrected, and requests like "summarise chapter 1" work.
+- Chat history: as many chats per book as you want, saved and reopenable. You can rename or delete them.
+- XP, levels, streaks, a daily quest log and five themes. Matcha Latte is the default.
+- A guided tour on first sign-in.
 
-From the interview on 3 Dec 2026:
-
-| # | Requirement | Notes |
-|---|---|---|
-| 1 | **Flutter app, Supabase backend** | Their production backend is also Supabase. |
-| 2 | **Two books, about 100 pages each** | Chunk them and store the chunks in Supabase. You may pick the books. |
-| 3 | **Groq API for the AI part** | AI only handles the natural-language side: the answer comes from the stored book text, reworded. |
-| 4 | **Two logins: student and teacher** | |
-| 5 | **Student:** pick a book, ask any question in natural language, get a proper answer | Answer must come from the book, not general knowledge. |
-| 6 | **History section** | Past chats the student can reopen. |
-| 7 | **Short-term memory** | "After 20 chats also, we are asking something, it should be answered properly. It should remember that." No long-term memory needed. |
-| 8 | **Multiple chats** | Bonus ("brownie point"). |
-| 9 | **Teacher:** same search as students **plus a dashboard** | Which questions students asked, how many students are interested in which book or chapter, **shown as graphs**. |
-| 10 | No Play Store deploy | Just the APK. |
-
-### What to submit
-
-Send **one email to both `hr@dumroo.ai` and `thakur@dumroo.ai`** with:
-
-1. **APK** (release build) so they can install and test it.
-2. **GitHub repo link** (public, or invite them).
-3. **Demo video, 5 minutes max.** Show the app, then explain the main parts of the code.
-
-**Deadline:** Saturday 5 Dec 2026, but the plan is to send it on **Friday 4 Dec**.
-Anyone on their team may review it. If it passes, the next step is the **HR round** (no more technical rounds).
-
----
+**Teachers**
+- Everything students have, plus a dashboard:
+  - total questions and active students
+  - questions per book and per chapter
+  - activity over the last 14 days
+  - the most curious students
+  - the latest questions, each of which opens the chat read-only
 
 ## Architecture
 
 ```
-Flutter app (student / teacher)
-   │  supabase_flutter: auth, tables, realtime
+Flutter app (Riverpod, go_router)
+   │  supabase_flutter: auth, tables, RPCs
    ▼
 Supabase
-   ├── Auth (email + password, role stored in profiles)
-   ├── Postgres + pgvector
-   │     books · chunks(embedding vector) · chats · messages
-   │     RLS: students see only their own chats; teachers read everything
-   ├── RPC match_chunks(): cosine-similarity search inside one book
-   ├── Dashboard views/RPCs: questions per book, per chapter, per day, top students
+   ├── Auth: email/password and Google; role comes from a claimed school ID
+   ├── Postgres
+   │     books · chapters · topics · chunks (full-text index) · questions
+   │     chats · messages · quiz_attempts · topic_progress · profiles · school_ids
+   │     RLS: students see only their own data; teachers can read student activity
+   │     search_passages(), fix_spelling(), dashboard RPCs (teachers only)
    └── Edge Function "ask"
-         1. verify the user (JWT)
-         2. rewrite a follow-up into a standalone question using recent messages
-         3. embed it (Supabase built-in gte-small, 384 dims, free, no extra key)
-         4. match_chunks → top 5 passages
-         5. Groq (llama-3.3-70b-versatile): answer ONLY from these passages
-         6. save question + answer + sources (chapter, page) to messages
+         1. verify the user
+         2. load the last 10 messages and the chat's rolling summary
+         3. correct spelling against the book's vocabulary, then find the best passages
+            (or the chapter outline, for "summarise chapter N")
+         4. answer only from those passages, citing the source
+         5. save the question and answer; every 10 messages, update the summary
 ```
 
-**Why an Edge Function?** The Groq key stays on the server as a Supabase secret, so it is never inside the APK. Also, Groq has no embeddings API, which is why the plan uses Supabase's built-in `gte-small` model for embeddings.
+**AI models:** Groq first (`gpt-oss-120b`, `qwen3.8-27b`, `gpt-oss-20b`), then Gemini, then Gemma 4. Each model gets 10 seconds, within an 18-second total. If they all fail, the app answers offline with its own algorithm ([lib/data/local_answerer.dart](lib/data/local_answerer.dart)), which quotes the best-matching book sentences.
 
-### How memory works (the "20 chats" test)
+**Short-term memory:** each question is sent with the last 10 messages and a running summary of everything older, so the AI still remembers the start of a chat after 20+ questions.
 
-- Every message is stored in the `messages` table, per chat.
-- On each question the function sends Groq the **last ~10 messages** of that chat, plus a **rolling summary** (`chats.summary`) of everything older.
-- Every ~10 turns, Groq rewrites the summary to include the newest turns.
-- Follow-ups like "explain that again more simply" or "what did he say about it in chapter 2?" are first **rewritten into a full question** before searching the book. This is what makes the 20th question still work.
+**API keys** stay in Supabase secrets on the server and are never inside the APK.
 
-### How retrieval works
+## Books
 
-- Each book is split into chunks of about 800 characters with about 150 characters of overlap, keeping the **chapter and page** of each chunk.
-- Each chunk is embedded once at upload time and stored in `chunks.embedding`.
-- A question is embedded the same way, and the 5 closest chunks from the chosen book are sent to Groq.
-- If the passages don't cover the question, the model must say the book doesn't cover it, instead of making something up.
-- The answer screen shows **source chips** (Chapter, page), which proves the answer came from the book.
+Open textbooks by **OpenStax, Rice University, licensed CC BY 4.0** (free at openstax.org):
 
----
+| Book | Chapters | Passages | Quiz questions |
+|---|---|---|---|
+| Biology 2e | 4 Cell Structure · 5 Plasma Membranes · 6 Metabolism | 284 | 75 |
+| U.S. History | 5 Imperial Reforms and Colonial Protests · 6 War for Independence · 7 Creating Republican Governments | 315 | 65 |
+| American Government 3e | 2 The Constitution · 3 Federalism · 4 Civil Liberties | 528 | 70 |
 
-## Books (in the database)
+Source content: `content/*.json`. Loader: `tools/seed_books.py`.
 
-Three open textbooks used in US high schools, by **OpenStax, Rice University, licensed CC BY 4.0** (access for free at openstax.org). The real section text is stored, split into chapters → topics → ~800-character passages ("context", with page numbers) plus practice questions with answers.
+## Project layout
 
-| Book | Subject | Chapters | Topics | Passages | Questions |
-|---|---|---|---|---|---|
-| Biology 2e | Science | 4 Cell Structure · 5 Plasma Membranes · 6 Metabolism | 15 | 284 | 75 |
-| U.S. History | History | 5 Imperial Reforms and Colonial Protests · 6 War for Independence · 7 Creating Republican Governments | 13 | 315 | 65 |
-| American Government 3e | Civics | 2 The Constitution · 3 Federalism · 4 Civil Liberties | 14 | 528 | 70 |
-
-Source JSON: `content/*.json`. Loader: `tools/seed_books.py`.
-
----
+| Path | What's there |
+|---|---|
+| `lib/features/` | Screens: auth, home, library, chat, dashboard, profile, tour |
+| `lib/data/` | Supabase repository, models, offline answerer |
+| `lib/ui/` | Shared widgets and pixel-art sprites |
+| `lib/core/` | Config and themes |
+| `supabase/migrations/` | Database schema, RLS, search and school-ID functions |
+| `supabase/functions/ask/` | The AI Edge Function |
+| `tools/` | Scripts to seed books, demo users and demo activity, and to deploy the function |
 
 ## Setup
 
-Config follows the same method as pyq_mvp: values are compiled in with `--dart-define-from-file=.env` (the file is never bundled). `.env` holds **public values only** (URL, anon key). The service-role key lives in `tools/.env` for local scripts and never goes in the app.
+`.env` in the project root holds public values only (Supabase URL and anon key, Google web client ID), compiled in with `--dart-define-from-file`. See `.env.example`. Server keys go in `tools/.env` (gitignored) for the local scripts.
 
 ```bash
-# 1. Database: Supabase → SQL Editor → run supabase/migrations/001_init.sql
-# 2. Demo logins + content (uses tools/.env)
+# 1. Database: run supabase/migrations/001 to 004 in the Supabase SQL Editor
+# 2. Content and demo logins
 python tools/create_dev_users.py
 python tools/seed_books.py
-# 3. Run / build
+python tools/seed_demo_activity.py   # optional: chats and quiz activity for the dashboard
+# 3. AI function (sets the Groq and Gemini secrets, then deploys)
+powershell tools/deploy_ai.ps1
+# 4. Run or build
 flutter run --dart-define-from-file=.env
 flutter build apk --release --dart-define-from-file=.env
 ```
-
-Demo logins (password `BookSage#2026`): `student@booksage.demo`, `student2@booksage.demo`, `student3@booksage.demo`, `teacher@booksage.demo`. School IDs and free IDs for new accounts: [docs/TEST_ACCOUNTS.md](docs/TEST_ACCOUNTS.md). How to use the app: [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
-
-**Needs you:** `python tools/notify_me.py "message"` beeps and says "Claude needs you" until Ctrl+Space.
-
-### Status
-- Done: schema + RLS, 3 books loaded, email/password auth, student app (home, quest log, library, reader, key terms, quizzes with XP, chat history), teacher dashboard (charts), 5 themes.
-- Chat answers currently quote the best-matching book passages (keyword search). Next: Groq `ask` Edge Function (set `AI_ENABLED=true` in `.env` once deployed) and Google sign-in.
-
----
-
-## Pay and terms (from the interview, for reference)
-
-6-month internship in three 2-month phases: **₹5,000/month** (months 1 to 2), **₹10,000/month** (months 3 to 4), **₹15,000/month** (months 5 to 6), **₹60,000 total**. Confirm in writing at the HR round, along with the working hours (the listing said 8 AM to 5 PM US time).
-
-See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for the step-by-step build plan.
