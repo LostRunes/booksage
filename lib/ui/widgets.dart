@@ -49,6 +49,7 @@ class TabCard extends StatelessWidget {
     this.tint = 0,
     this.trailing,
     this.footer,
+    this.header,
     this.padding = const EdgeInsets.fromLTRB(16, 18, 16, 16),
   });
 
@@ -58,6 +59,9 @@ class TabCard extends StatelessWidget {
   final Widget child;
   final Widget? trailing;
   final String? footer;
+
+  /// Replaces the single label tab, e.g. with several tabs to choose from.
+  final Widget? header;
   final EdgeInsets padding;
 
   @override
@@ -67,33 +71,34 @@ class TabCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Container(
-              margin: const EdgeInsets.only(left: 14),
-              padding: const EdgeInsets.fromLTRB(12, 7, 14, 6),
-              decoration: BoxDecoration(
-                color: tabColor,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-                border: Border(
-                  top: BorderSide(color: p.border, width: 1.5),
-                  left: BorderSide(color: p.border, width: 1.5),
-                  right: BorderSide(color: p.border, width: 1.5),
+        header ??
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Container(
+                  margin: const EdgeInsets.only(left: 14),
+                  padding: const EdgeInsets.fromLTRB(12, 7, 14, 6),
+                  decoration: BoxDecoration(
+                    color: tabColor,
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                    border: Border(
+                      top: BorderSide(color: p.border, width: 1.5),
+                      left: BorderSide(color: p.border, width: 1.5),
+                      right: BorderSide(color: p.border, width: 1.5),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (sprite != null) ...[Pix(sprite!, size: 18), const SizedBox(width: 6)],
+                      Text(label.toUpperCase(), style: pixel(13, color: p.ink)),
+                    ],
+                  ),
                 ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (sprite != null) ...[Pix(sprite!, size: 18), const SizedBox(width: 6)],
-                  Text(label.toUpperCase(), style: pixel(13, color: p.ink)),
-                ],
-              ),
+                const Spacer(),
+                if (trailing != null) Padding(padding: const EdgeInsets.only(right: 6, bottom: 2), child: trailing!),
+              ],
             ),
-            const Spacer(),
-            if (trailing != null) Padding(padding: const EdgeInsets.only(right: 6, bottom: 2), child: trailing!),
-          ],
-        ),
         Container(
           decoration: BoxDecoration(
             color: p.paper,

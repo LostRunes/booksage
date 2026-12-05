@@ -19,7 +19,18 @@ class Profile {
   /// Pixel-art avatar sprite name.
   String get avatar => avatarSprite(m['avatar_emoji']);
   int get xp => m['xp'] ?? 0;
-  int get streak => m['streak'] ?? 0;
+
+  /// The stored streak only changes when XP is earned, so a missed day is applied here:
+  /// if the last study day was before yesterday, the streak is broken. (Dates are UTC, like the server's.)
+  int get streak {
+    final last = DateTime.tryParse('${m['last_active']}');
+    if (last == null) return 0;
+    final now = DateTime.now().toUtc();
+    final today = DateTime.utc(now.year, now.month, now.day);
+    final gap = today.difference(DateTime.utc(last.year, last.month, last.day)).inDays;
+    return gap > 1 ? 0 : (m['streak'] ?? 0);
+  }
+
   int get level => 1 + xp ~/ 100;
   double get levelProgress => (xp % 100) / 100;
   String? get examName => m['exam_name'];

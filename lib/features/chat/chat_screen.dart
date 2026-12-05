@@ -46,11 +46,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       _pending = q;
     });
     _toBottom();
+    final container = ProviderScope.containerOf(context, listen: false);
     try {
       await ref.read(repoProvider).ask(chat, q, history);
-      ref.invalidate(messagesProvider(widget.chatId));
-      ref.invalidate(chatsProvider);
-      await ref.read(messagesProvider(widget.chatId).future);
+      container.invalidate(messagesProvider(widget.chatId));
+      container.invalidate(chatProvider(widget.chatId));
+      container.invalidate(chatsProvider);
+      if (mounted) await ref.read(messagesProvider(widget.chatId).future);
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not send: $e')));
     } finally {

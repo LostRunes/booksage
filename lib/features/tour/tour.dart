@@ -21,6 +21,12 @@ abstract final class TourKeys {
   static final dashRecent = GlobalKey(debugLabel: 'tour-dash-recent');
 }
 
+/// Lets the tour switch the bottom-nav tab. The shell sets this; the tour always runs on the
+/// first tab (Home, or Dashboard for teachers), because that's where its cards are.
+abstract final class TourNav {
+  static void Function(int tab)? openTab;
+}
+
 /// One stop on the tour. [target] null = a card in the middle of the screen.
 /// [slice] picks one of [sliceCount] equal parts of the target (the bottom-bar tabs).
 class TourStep {
@@ -134,11 +140,27 @@ String _doneKey() => 'tour_done_${sb.auth.currentUser?.id ?? 'guest'}';
 
 /// Shows the tour if this account hasn't seen it on this phone (or always, with [force]).
 Future<void> startTour(BuildContext context, WidgetRef ref, {bool force = false}) async {
+  if (_tourRunning) return; // a double tap on "Take the app tour again" must not stack two tours
+  _tourRunning = true;
+  try {
+    await _startTour(context, ref, force: force);
+  } finally {
+    _tourRunning = false;
+  }
+}
+
+bool _tourRunning = false;
+
+Future<void> _startTour(BuildContext context, WidgetRef ref, {bool force = false}) async {
   final prefs = ref.read(prefsProvider);
   if (!force && (prefs.getBool(_doneKey()) ?? false)) return;
   final profile = await ref.read(profileProvider.future);
   if (profile == null || profile.isPending || !context.mounted) return;
   final steps = profile.isTeacher ? _teacherSteps(profile.firstName) : _studentSteps(profile.firstName);
+  // Restarted from the Me tab: go to Home first, and give it a moment to lay out its cards.
+  TourNav.openTab?.call(0);
+  await Future<void>.delayed(const Duration(milliseconds: 400));
+  if (!context.mounted) return;
   await Navigator.of(context, rootNavigator: true).push(
     PageRouteBuilder<void>(
       opaque: false,
@@ -174,8 +196,8 @@ class _TourViewState extends State<_TourView> {
     final step = widget.steps[i];
     Rect? hole;
     final ctx = step.target?.currentContext;
-    final empty = step.target != null &&
-        (ctx == null || ((ctx.findRenderObject() as RenderBox?)?.size.height ?? 0) < 24);
+    final empty =
+        step.target != null && (ctx == null || ((ctx.findRenderObject() as RenderBox?)?.size.height ?? 0) < 24);
     if (empty) {
       final j = i + dir;
       if (j >= 0 && j < widget.steps.length) return _show(j, dir: dir);
@@ -344,8 +366,8 @@ class _TourLauncherState extends ConsumerState<TourLauncher> {
   @override
   void initState() {
     super.initState();
-    // Give the home screen a moment to load its cards, so the spotlight has something to point at.
-    Timer(const Duration(milliseconds: 1200), () {
+    // Wait for the launch splash to finish and the home cards to load, so the spotlight has something to point at.
+    Timer(const Duration(milliseconds: 3000), () {
       if (mounted) startTour(context, ref);
     });
   }

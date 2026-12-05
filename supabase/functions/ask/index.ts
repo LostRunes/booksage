@@ -252,7 +252,8 @@ Deno.serve(async (req) => {
       `- Never write passage numbers like "[1]" or "Passage 2". End with the source, copied exactly from the "Source:" line of the passage you used, e.g. (Ch. 4 · 4.2 Prokaryotic Cells).\n` +
       `- For a chapter summary, go through its sections in order with a short bullet each, using the chapter outline.\n` +
       `- Students often misspell words; work out what they meant from the book's terms.\n` +
-      `- Use the conversation so far to understand follow-ups like "explain that again".` +
+      `- Use the conversation so far to understand follow-ups like "explain that again".\n` +
+      `- Questions about this chat itself (what the student asked earlier, their name, what you explained) are answered directly from the conversation and its summary, without saying the book doesn't cover it and without a source.` +
       (chat.summary ? `\nSummary of the earlier conversation: ${chat.summary}` : "");
 
     const searchText = (chap ? hits.slice(0, chap.sources.length ? 3 : 6) : hits)
@@ -287,24 +288,39 @@ Deno.serve(async (req) => {
     ]);
     if (insErr) return json({ error: insErr.message }, 500);
 
-    // Housekeeping, best effort: title on the first question, rolling summary every 10 messages.
-    const total = history.length + 2;
-    if (history.length === 0) {
-      try {
-        const { text } = await firstThatAnswers("Reply with only a 3-6 word title, no quotes.", [
-          { role: "user", content: question },
-        ], 30);
-        await sb.from("chats").update({ title: text.replace(/["*]/g, "").slice(0, 60) }).eq("id", chat_id);
-      } catch { /* keep default */ }
-    } else if (total % 10 === 0) {
+    // Housekeeping, best effort: a title on the first question, and the rolling summary every 10 messages.
+    const housekeeping = async () => {
+      if (history.length === 0) {
+        try {
+          const { text } = await firstThatAnswers("Reply with only a 3-6 word title, no quotes.", [
+            { role: "user", content: question },
+          ], 30);
+          await sb.from("chats").update({ title: text.replace(/["*]/g, "").slice(0, 60) }).eq("id", chat_id);
+        } catch { /* keep default */ }
+        return;
+      }
+      // Count every message of the chat (history above is capped at the last 10).
+      const { count } = await sb.from("messages").select("id", { count: "exact", head: true }).eq("chat_id", chat_id);
+      if (!count || count % 10 !== 0) return;
       try {
         const convo = [...history, { role: "user", content: question }, { role: "assistant", content: answer }]
           .map((m) => `${m.role}: ${m.content}`).join("\n");
         const { text } = await firstThatAnswers(
-          "Update the running summary of this study chat in under 120 words: topics asked, what was explained, open questions.",
+          "Update the running summary of this study chat in under 120 words. Keep the student's name and what they first asked about, then the topics asked, what was explained, and open questions.",
           [{ role: "user", content: `Old summary: ${chat.summary || "(none)"}\n\nRecent turns:\n${convo}` }], 250);
         await sb.from("chats").update({ summary: text }).eq("id", chat_id);
       } catch { /* keep old summary */ }
+    };
+    // Runs in the background after the reply. The first question waits briefly for its title,
+    // so the app shows it as soon as the answer arrives.
+    const job = housekeeping();
+    // deno-lint-ignore no-explicit-any
+    const rt = (globalThis as any).EdgeRuntime;
+    if (!rt?.waitUntil) await job;
+    else {
+      rt.waitUntil(job);
+      // Wait up to 4 s for the title, never longer (a slow title must not delay the answer much).
+      if (history.length === 0) await Promise.race([job, new Promise((r) => setTimeout(r, 4000))]);
     }
 
     return json({ answer, sources, model });

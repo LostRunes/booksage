@@ -25,9 +25,15 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
       _picked = given;
       if (correct) _score++;
     });
+    final container = ProviderScope.containerOf(context, listen: false);
     final repo = ref.read(repoProvider);
+    // XP only for the first right answer to a question, so "Try again" can't farm it.
+    final paid = correct && await repo.answeredRightBefore(q.id);
     await repo.recordAttempt(q, given, correct);
-    if (correct) await repo.awardXp(10);
+    if (correct && !paid) await repo.awardXp(10);
+    // Keep Home's XP and accuracy current even if the quiz is left with the back arrow.
+    container.invalidate(profileProvider);
+    container.invalidate(quizStatsProvider);
   }
 
   void _next() => setState(() {

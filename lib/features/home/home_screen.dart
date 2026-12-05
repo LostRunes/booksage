@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/palettes.dart';
+import '../../core/theme/theme_controller.dart';
 import '../../data/models.dart';
 import '../../data/repo.dart';
 import '../../ui/widgets.dart';
@@ -166,6 +167,12 @@ class _PlayerCard extends ConsumerWidget {
   }
 }
 
+/// Quests being saved right now (a second tap is ignored until the first finishes).
+final _busyTasks = <String>{};
+
+/// Quests swiped away (hidden at once, so the list never redraws a dismissed row).
+final _deletedTasks = <String>{};
+
 class _QuestLog extends ConsumerWidget {
   const _QuestLog();
 
@@ -212,13 +219,19 @@ class _QuestLog extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Text('No quests yet. What will you conquer today?', style: TextStyle(color: p.inkSoft)),
             ),
-          for (final t in list)
+          for (final t in list.where((t) => !_deletedTasks.contains(t.id)))
             Dismissible(
               key: ValueKey(t.id),
               direction: DismissDirection.endToStart,
               onDismissed: (_) async {
-                await ref.read(repoProvider).deleteTask(t.id);
-                ref.invalidate(tasksProvider);
+                _deletedTasks.add(t.id);
+                final container = ProviderScope.containerOf(context, listen: false);
+                try {
+                  await container.read(repoProvider).deleteTask(t.id);
+                } catch (_) {
+                  _deletedTasks.remove(t.id);
+                }
+                container.invalidate(tasksProvider);
               },
               background: Container(
                 alignment: Alignment.centerRight,
@@ -228,10 +241,26 @@ class _QuestLog extends ConsumerWidget {
               child: InkWell(
                 borderRadius: BorderRadius.circular(10),
                 onTap: () async {
-                  await ref.read(repoProvider).toggleTask(t);
-                  if (!t.done) await ref.read(repoProvider).awardXp(5);
-                  ref.invalidate(tasksProvider);
-                  ref.invalidate(profileProvider);
+                  if (!_busyTasks.add(t.id)) return; // ignore a double tap while saving
+                  // Taken before any await: still valid if Home goes away meanwhile (e.g. sign-out).
+                  final container = ProviderScope.containerOf(context, listen: false);
+                  final repo = container.read(repoProvider);
+                  final prefs = container.read(prefsProvider);
+                  try {
+                    await repo.toggleTask(t);
+                    // +5 XP the first time a quest is ticked; unticking and ticking again pays nothing.
+                    final key = 'quest_xp_${t.id}';
+                    if (!t.done && !(prefs.getBool(key) ?? false)) {
+                      await repo.awardXp(5);
+                      await prefs.setBool(key, true); // only once the XP was really awarded
+                    }
+                  } catch (_) {
+                    // offline or failed: the list below reloads and shows the real state
+                  } finally {
+                    _busyTasks.remove(t.id);
+                  }
+                  container.invalidate(tasksProvider);
+                  container.invalidate(profileProvider);
                 },
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),

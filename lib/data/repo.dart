@@ -60,7 +60,17 @@ class Repo {
   static bool _googleReady = false;
 
   Future<void> signOut() async {
-    if (_googleReady) await GoogleSignIn.instance.signOut();
+    // Also forget the Google account, so the next person on this phone can pick their own.
+    try {
+      final webClientId = Env.googleWebClientIdOrNull;
+      if (!_googleReady && webClientId != null) {
+        await GoogleSignIn.instance.initialize(serverClientId: webClientId);
+        _googleReady = true;
+      }
+      if (_googleReady) await GoogleSignIn.instance.signOut();
+    } catch (_) {
+      // not signed in with Google: nothing to forget
+    }
     await sb.auth.signOut();
   }
 
@@ -100,6 +110,22 @@ class Repo {
           .map((r) => r['topic_id'] as String)
           .toSet();
 
+  /// This user's current status for a topic, straight from the database (not a cache).
+  Future<String?> topicStatus(String topicId) async =>
+      (await sb
+              .from('topic_progress')
+              .select('status')
+              .eq('user_id', uid)
+              .eq('topic_id', topicId)
+              .maybeSingle())?['status']
+          as String?;
+
+  /// Marks a topic as being read, unless it's already finished.
+  Future<void> markReading(String topicId) async {
+    if (await topicStatus(topicId) == 'done') return;
+    await markTopic(topicId, 'reading');
+  }
+
   Future<void> markTopic(String topicId, String status) => sb.from('topic_progress').upsert({
     'user_id': uid,
     'topic_id': topicId,
@@ -118,6 +144,17 @@ class Repo {
         .limit(1);
     return rows.isEmpty ? null : rows.first;
   }
+
+  /// True if this user already answered [questionId] correctly once (XP is only paid the first time).
+  Future<bool> answeredRightBefore(String questionId) async =>
+      (await sb
+              .from('quiz_attempts')
+              .select('id')
+              .eq('user_id', uid)
+              .eq('question_id', questionId)
+              .eq('is_correct', true)
+              .limit(1))
+          .isNotEmpty;
 
   Future<void> recordAttempt(Question q, String given, bool correct) => sb.from('quiz_attempts').insert({
     'user_id': uid,
@@ -166,13 +203,38 @@ class Repo {
   Future<Chat> chat(String id) async =>
       Chat(await sb.from('chats').select('*, books(title, cover_emoji, color)').eq('id', id).single());
 
-  Future<Chat> newChat(String bookId) async => Chat(
-    await sb
+  /// A chat to start asking in. Reuses this book's newest chat if nothing was asked in it yet,
+  /// so tapping "Ask" again (or twice) doesn't pile up empty "New chat" entries.
+  Future<Chat> newChat(String bookId) {
+    final key = '$uid/$bookId';
+    return _newChatInFlight[key] ??= _newChat(bookId).whenComplete(() {
+      // A block body on purpose: returning the removed future here would make this future wait on itself.
+      _newChatInFlight.remove(key);
+    });
+  }
+
+  static final _newChatInFlight = <String, Future<Chat>>{};
+
+  Future<Chat> _newChat(String bookId) async {
+    final rows = await sb
         .from('chats')
-        .insert({'user_id': uid, 'book_id': bookId})
-        .select('*, books(title, cover_emoji, color)')
-        .single(),
-  );
+        .select('*, books(title, cover_emoji, color), messages(count)')
+        .eq('user_id', uid)
+        .eq('book_id', bookId)
+        .order('created_at', ascending: false)
+        .limit(1);
+    if (rows.isNotEmpty) {
+      final n = (rows.first['messages'] as List?)?.firstOrNull?['count'] as int? ?? 0;
+      if (n == 0) return Chat(rows.first);
+    }
+    return Chat(
+      await sb
+          .from('chats')
+          .insert({'user_id': uid, 'book_id': bookId})
+          .select('*, books(title, cover_emoji, color)')
+          .single(),
+    );
+  }
 
   Future<void> renameChat(String id, String title) => sb.from('chats').update({'title': title}).eq('id', id);
 
@@ -287,8 +349,15 @@ final repoProvider = Provider((ref) => Repo());
 // ---------- providers ----------
 final authProvider = StreamProvider<AuthState>((ref) => sb.auth.onAuthStateChange);
 
-final profileProvider = FutureProvider<Profile?>((ref) {
+/// The signed-in user's id. Everything that belongs to one user watches this, so signing out and
+/// in as someone else reloads it instead of showing the previous account's cached data.
+final userIdProvider = Provider<String?>((ref) {
   ref.watch(authProvider);
+  return sb.auth.currentUser?.id;
+});
+
+final profileProvider = FutureProvider<Profile?>((ref) {
+  ref.watch(userIdProvider);
   return ref.read(repoProvider).profile();
 });
 
@@ -298,10 +367,31 @@ final topicProvider = FutureProvider.family<Topic, String>((ref, id) => ref.read
 final questionsProvider = FutureProvider.family<List<Question>, String>(
   (ref, id) => ref.read(repoProvider).questions(id),
 );
-final doneTopicsProvider = FutureProvider((ref) => ref.read(repoProvider).doneTopics());
-final continueProvider = FutureProvider((ref) => ref.read(repoProvider).continueReading());
-final quizStatsProvider = FutureProvider((ref) => ref.read(repoProvider).quizStats());
-final tasksProvider = FutureProvider((ref) => ref.read(repoProvider).todayTasks());
-final chatsProvider = FutureProvider((ref) => ref.read(repoProvider).chats());
-final chatProvider = FutureProvider.family<Chat, String>((ref, id) => ref.read(repoProvider).chat(id));
-final messagesProvider = FutureProvider.family<List<Message>, String>((ref, id) => ref.read(repoProvider).messages(id));
+final doneTopicsProvider = FutureProvider((ref) {
+  ref.watch(userIdProvider);
+  return ref.read(repoProvider).doneTopics();
+});
+final continueProvider = FutureProvider((ref) {
+  ref.watch(userIdProvider);
+  return ref.read(repoProvider).continueReading();
+});
+final quizStatsProvider = FutureProvider((ref) {
+  ref.watch(userIdProvider);
+  return ref.read(repoProvider).quizStats();
+});
+final tasksProvider = FutureProvider((ref) {
+  ref.watch(userIdProvider);
+  return ref.read(repoProvider).todayTasks();
+});
+final chatsProvider = FutureProvider((ref) {
+  ref.watch(userIdProvider);
+  return ref.read(repoProvider).chats();
+});
+final chatProvider = FutureProvider.autoDispose.family<Chat, String>((ref, id) {
+  ref.watch(userIdProvider);
+  return ref.read(repoProvider).chat(id);
+});
+final messagesProvider = FutureProvider.autoDispose.family<List<Message>, String>((ref, id) {
+  ref.watch(userIdProvider);
+  return ref.read(repoProvider).messages(id);
+});

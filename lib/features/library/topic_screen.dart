@@ -23,22 +23,31 @@ class _TopicScreenState extends ConsumerState<TopicScreen> {
     super.initState();
     // Opening a topic marks it "reading" (unless already done) for Continue Reading.
     Future.microtask(() async {
-      final done = await ref.read(doneTopicsProvider.future);
-      if (!done.contains(widget.topicId)) {
-        await ref.read(repoProvider).markTopic(widget.topicId, 'reading');
-        ref.invalidate(continueProvider);
-      }
+      if (!mounted) return;
+      final container = ProviderScope.containerOf(context, listen: false);
+      await container.read(repoProvider).markReading(widget.topicId);
+      container.invalidate(continueProvider);
     });
   }
 
+  bool _finishing = false;
+
   Future<void> _finish() async {
+    if (_finishing) return; // a double tap must not pay twice
+    _finishing = true;
+    final container = ProviderScope.containerOf(context, listen: false);
     final repo = ref.read(repoProvider);
-    final already = (await ref.read(doneTopicsProvider.future)).contains(widget.topicId);
-    await repo.markTopic(widget.topicId, 'done');
-    if (!already) await repo.awardXp(20);
-    ref.invalidate(doneTopicsProvider);
-    ref.invalidate(continueProvider);
-    ref.invalidate(profileProvider);
+    final bool already;
+    try {
+      already = await repo.topicStatus(widget.topicId) == 'done';
+      await repo.markTopic(widget.topicId, 'done');
+      if (!already) await repo.awardXp(20);
+    } finally {
+      _finishing = false;
+    }
+    container.invalidate(doneTopicsProvider);
+    container.invalidate(continueProvider);
+    container.invalidate(profileProvider);
     if (mounted) {
       ScaffoldMessenger.of(
         context,

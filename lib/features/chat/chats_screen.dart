@@ -10,6 +10,9 @@ import '../../data/repo.dart';
 import '../../ui/widgets.dart';
 
 /// Chat history: every past conversation, newest first.
+/// Chats swiped away (hidden at once, so the list never redraws a dismissed row).
+final _deleted = <String>{};
+
 class ChatsScreen extends ConsumerWidget {
   const ChatsScreen({super.key});
 
@@ -97,7 +100,7 @@ class ChatsScreen extends ConsumerWidget {
                       title: 'No chats yet',
                       body: 'Start a chat, pick a book, and ask anything about it.',
                     ),
-                  for (final c in list) ...[
+                  for (final c in list.where((c) => !_deleted.contains(c.id))) ...[
                     Dismissible(
                       key: ValueKey(c.id),
                       direction: DismissDirection.endToStart,
@@ -107,8 +110,19 @@ class ChatsScreen extends ConsumerWidget {
                         child: Icon(Icons.delete_outline_rounded, color: p.danger),
                       ),
                       onDismissed: (_) async {
-                        await ref.read(repoProvider).deleteChat(c.id);
-                        ref.invalidate(chatsProvider);
+                        _deleted.add(c.id);
+                        final container = ProviderScope.containerOf(context, listen: false);
+                        try {
+                          await container.read(repoProvider).deleteChat(c.id);
+                        } catch (_) {
+                          _deleted.remove(c.id);
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(
+                              context,
+                            ).showSnackBar(const SnackBar(content: Text('Could not delete the chat. Try again.')));
+                          }
+                        }
+                        container.invalidate(chatsProvider);
                       },
                       child: Card(
                         child: ListTile(

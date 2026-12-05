@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#E9FFE8</color>
+    <!-- Matcha Latte background, so the launch screen blends into the animated splash. -->
+    <color name="splash_background">#FBF8EF</color>
 </resources>

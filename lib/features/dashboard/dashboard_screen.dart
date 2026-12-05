@@ -11,12 +11,30 @@ import '../../data/repo.dart';
 import '../../ui/widgets.dart';
 import '../tour/tour.dart';
 
-final _overview = FutureProvider((ref) => ref.read(repoProvider).dashOverview());
-final _perBook = FutureProvider((ref) => ref.read(repoProvider).dashPerBook());
-final _perChapter = FutureProvider.family<List<Json>, String>((ref, id) => ref.read(repoProvider).dashPerChapter(id));
-final _activity = FutureProvider((ref) => ref.read(repoProvider).dashActivity());
-final _top = FutureProvider((ref) => ref.read(repoProvider).dashTopStudents());
-final _recent = FutureProvider((ref) => ref.read(repoProvider).dashRecent());
+final _overview = FutureProvider((ref) {
+  ref.watch(userIdProvider);
+  return ref.read(repoProvider).dashOverview();
+});
+final _perBook = FutureProvider((ref) {
+  ref.watch(userIdProvider);
+  return ref.read(repoProvider).dashPerBook();
+});
+final _perChapter = FutureProvider.family<List<Json>, String>((ref, id) {
+  ref.watch(userIdProvider);
+  return ref.read(repoProvider).dashPerChapter(id);
+});
+final _activity = FutureProvider((ref) {
+  ref.watch(userIdProvider);
+  return ref.read(repoProvider).dashActivity();
+});
+final _top = FutureProvider((ref) {
+  ref.watch(userIdProvider);
+  return ref.read(repoProvider).dashTopStudents();
+});
+final _recent = FutureProvider((ref) {
+  ref.watch(userIdProvider);
+  return ref.read(repoProvider).dashRecent();
+});
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});

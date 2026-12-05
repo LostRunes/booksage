@@ -8,6 +8,7 @@ import 'core/config/env.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/palettes.dart';
 import 'core/theme/theme_controller.dart';
+import 'features/splash/splash.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -39,6 +40,8 @@ class BookSageApp extends ConsumerWidget {
       darkTheme: buildTheme(dark),
       themeMode: id == 'system' ? ThemeMode.system : (light.isDark ? ThemeMode.dark : ThemeMode.light),
       routerConfig: router,
+      // Animated splash on every launch, over whatever screen the app opens on.
+      builder: (context, child) => SplashGate(child: child ?? const SizedBox()),
     );
   }
 }

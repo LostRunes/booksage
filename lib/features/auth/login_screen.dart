@@ -74,7 +74,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
-  void _toast(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+  void _toast(String m) {
+    // After a successful sign-in the router may already have left this screen.
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -109,38 +113,35 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     const SizedBox(height: 28),
                     TabCard(
-                      label: _signUp ? 'New adventurer' : 'Welcome back',
-                      sprite: _signUp ? 'star' : 'key',
+                      label: _role,
+                      tint: _role == 'teacher' ? 3 : 0,
+                      // Two folder tabs: Student and Teacher. The picked one stands taller, with a bold border.
+                      header: Padding(
+                        padding: const EdgeInsets.only(left: 14),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            _RoleTab(
+                              sprite: 'backpack',
+                              label: 'Student',
+                              tint: 0,
+                              selected: _role == 'student',
+                              onTap: () => setState(() => _role = 'student'),
+                            ),
+                            const SizedBox(width: 8),
+                            _RoleTab(
+                              sprite: 'apple',
+                              label: 'Teacher',
+                              tint: 3,
+                              selected: _role == 'teacher',
+                              onTap: () => setState(() => _role = 'teacher'),
+                            ),
+                          ],
+                        ),
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Text(
-                            'I am a',
-                            style: TextStyle(color: p.inkSoft, fontWeight: FontWeight.w700),
-                          ),
-                          const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _RoleCard(
-                                  sprite: 'backpack',
-                                  label: 'Student',
-                                  selected: _role == 'student',
-                                  onTap: () => setState(() => _role = 'student'),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: _RoleCard(
-                                  sprite: 'apple',
-                                  label: 'Teacher',
-                                  selected: _role == 'teacher',
-                                  onTap: () => setState(() => _role = 'teacher'),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
                           if (_signUp) ...[
                             TextField(
                               controller: _name,
@@ -221,60 +222,51 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 }
 
-/// "Student" / "Teacher" choice. The selected card gets a thick coloured border, a tinted fill
-/// and a check mark, so it is obvious which one is picked.
-class _RoleCard extends StatelessWidget {
-  const _RoleCard({required this.sprite, required this.label, required this.selected, required this.onTap});
+/// One folder tab above the login card ("Student" or "Teacher"). The selected tab is taller,
+/// fully coloured, has a thick border in the theme colour and a check mark; the other is faded.
+class _RoleTab extends StatelessWidget {
+  const _RoleTab({
+    required this.sprite,
+    required this.label,
+    required this.tint,
+    required this.selected,
+    required this.onTap,
+  });
   final String sprite;
   final String label;
+  final int tint;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
+    final side = BorderSide(color: selected ? p.primary : p.border, width: selected ? 2.5 : 1.5);
     return Semantics(
       button: true,
       selected: selected,
       label: label,
       child: GestureDetector(
         onTap: onTap,
+        behavior: HitTestBehavior.opaque,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+          padding: EdgeInsets.fromLTRB(12, selected ? 11 : 7, 14, selected ? 8 : 6),
           decoration: BoxDecoration(
-            color: selected ? p.tint(0) : p.paper,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: selected ? p.primary : p.border, width: selected ? 3 : 1.5),
-            boxShadow: selected
-                ? [BoxShadow(color: p.primary.withValues(alpha: 0.35), blurRadius: 10, offset: const Offset(0, 3))]
-                : null,
+            color: selected ? p.tint(tint) : p.tint(tint).withValues(alpha: 0.45),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+            border: Border(top: side, left: side, right: side),
           ),
-          child: Stack(
-            clipBehavior: Clip.none,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Opacity(opacity: selected ? 1 : 0.55, child: Pix(sprite, size: 40)),
-                  const SizedBox(height: 6),
-                  Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    style: pixel(16, color: selected ? p.ink : p.inkSoft),
-                  ),
-                ],
+              Opacity(
+                opacity: selected ? 1 : 0.5,
+                child: Pix(sprite, size: selected ? 20 : 18),
               ),
-              if (selected)
-                Positioned(
-                  top: -4,
-                  right: -2,
-                  child: Container(
-                    decoration: BoxDecoration(color: p.primary, shape: BoxShape.circle),
-                    padding: const EdgeInsets.all(2),
-                    child: Icon(Icons.check_rounded, size: 16, color: p.onPrimary),
-                  ),
-                ),
+              const SizedBox(width: 6),
+              Text(label.toUpperCase(), style: pixel(selected ? 14 : 13, color: selected ? p.ink : p.inkSoft)),
+              if (selected) ...[const SizedBox(width: 6), Icon(Icons.check_circle_rounded, size: 16, color: p.primary)],
             ],
           ),
         ),

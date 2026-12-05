@@ -53,4 +53,6 @@ supabase/.temp/
 
 # Personal notes (kept local only)
 private/
+docs/DEMO_SCRIPT.md
+IMPLEMENTATION_PLAN.md
 tools/notify_me.py

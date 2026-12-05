@@ -21,6 +21,22 @@ class Shell extends ConsumerStatefulWidget {
 class _ShellState extends ConsumerState<Shell> {
   int _index = 0;
 
+  void _openTab(int i) {
+    if (mounted) setState(() => _index = i);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    TourNav.openTab = _openTab;
+  }
+
+  @override
+  void dispose() {
+    if (TourNav.openTab == _openTab) TourNav.openTab = null;
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final profile = ref.watch(profileProvider);
