@@ -18,6 +18,8 @@ To log in and test, see [TEST_ACCOUNTS.md](TEST_ACCOUNTS.md). It has ready-made 
 
 ## 1. Signing in
 
+The app opens with a short animated splash screen, then shows the login card. Tap the **Student** or **Teacher** tab at the top of the card to say which you are. The tab only changes the wording: your school ID decides your role.
+
 **Sign in with email.** Enter your email and password, then tap **Start studying**.
 
 **Create an account with email**
@@ -40,7 +42,7 @@ The bottom bar has four tabs: **Home, Library, Ask Sage, Me**.
 
 ### Home
 - **Player card:** your level, XP bar, study streak, topics finished and quiz accuracy.
-- **Quest log:** today's study plan. Tap **Add a quest**, type a task (for example "Read 4.2") and tap **Add**. Tick a task when it's done for +5 XP. Swipe a task to the left to delete it.
+- **Quest log:** today's study plan. Tap **Add a quest**, type a task (for example "Read 4.2") and tap **Add**. Tick a task when it's done for +5 XP. Each quest pays once. Swipe a task to the left to delete it.
 - **Continue reading:** jumps back to the last topic you opened.
 - **Quick access:** shortcuts to the library, chat, practice and themes.
 - **Your books:** tap a book to open it.
@@ -51,10 +53,12 @@ The bottom bar has four tabs: **Home, Library, Ask Sage, Me**.
    - **READ:** the textbook section, with learning objectives at the top. Use the text-size buttons at the top right to make the text smaller or bigger.
    - **KEY TERMS:** the topic's vocabulary with definitions.
    - **PRACTICE:** tap **Start quiz** for a 5-question quiz, or **Ask Sage about this** to open a chat on the book.
-3. Tap **Mark as finished (+20 XP)** at the end of a topic.
+3. Tap **Mark as finished (+20 XP)** at the end of a topic. Each topic pays once.
+
+XP is capped at 300 a day.
 
 ### Quizzes
-- Multiple-choice and true/false questions are checked straight away. Each correct answer gives +10 XP.
+- Multiple-choice and true/false questions are checked straight away. A correct answer gives +10 XP the first time you get that question right.
 - For short-answer questions, type your answer and tap **Check answer** to see the model answer. Then tap **Got it!** or **Not yet**.
 - Every question shows an explanation after you answer.
 
@@ -96,6 +100,8 @@ Teachers see a **Dashboard** in place of Home:
 - **Last 14 days:** questions per day.
 - **Most curious students:** who asks the most, and their favourite book.
 - **Recent questions:** the latest questions. Tap one to read the whole chat (read-only).
+
+The dashboard counts only students. A teacher's own questions don't appear on it.
 
 Pull down to refresh. Teachers can also use the Library and Ask Sage like students.
 

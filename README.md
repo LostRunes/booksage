@@ -2,6 +2,7 @@
 
 A study app for high-school students, built with Flutter and Supabase. Students pick a textbook and ask questions in plain language, and the answers come only from that book, with the chapter, section and page cited. Teachers get the same library and chat, plus a dashboard with graphs of what students are asking.
 
+- Full project documentation: [docs/DOCUMENTATION.md](docs/DOCUMENTATION.md)
 - How to use the app: [docs/USER_GUIDE.md](docs/USER_GUIDE.md)
 - Test accounts and school IDs: [docs/TEST_ACCOUNTS.md](docs/TEST_ACCOUNTS.md)
 
@@ -13,7 +14,7 @@ A study app for high-school students, built with Flutter and Supabase. Students 
 - **Ask Sage:** answers come from the book only, with source chips that show the exact passage. Spelling mistakes are corrected, and requests like "summarise chapter 1" work.
 - Chat history: as many chats per book as you want, saved and reopenable. You can rename or delete them.
 - XP, levels, streaks, a daily quest log and five themes. Matcha Latte is the default.
-- A guided tour on first sign-in.
+- An animated pixel-art splash screen, and a guided tour on first sign-in.
 
 **Teachers**
 - Everything students have, plus a dashboard:
@@ -67,11 +68,11 @@ Source content: `content/*.json`. Loader: `tools/seed_books.py`.
 
 | Path | What's there |
 |---|---|
-| `lib/features/` | Screens: auth, home, library, chat, dashboard, profile, tour |
+| `lib/features/` | Screens: auth, home, library, chat, dashboard, profile, shell, tour, splash |
 | `lib/data/` | Supabase repository, models, offline answerer |
 | `lib/ui/` | Shared widgets and pixel-art sprites |
 | `lib/core/` | Config and themes |
-| `supabase/migrations/` | Database schema, RLS, search and school-ID functions |
+| `supabase/migrations/` | Database schema, RLS, search, school-ID, dashboard and XP functions |
 | `supabase/functions/ask/` | The AI Edge Function |
 | `tools/` | Scripts to seed books, demo users and demo activity, and to deploy the function |
 
@@ -80,7 +81,7 @@ Source content: `content/*.json`. Loader: `tools/seed_books.py`.
 `.env` in the project root holds public values only (Supabase URL and anon key, Google web client ID), compiled in with `--dart-define-from-file`. See `.env.example`. Server keys go in `tools/.env` (gitignored) for the local scripts.
 
 ```bash
-# 1. Database: run supabase/migrations/001 to 004 in the Supabase SQL Editor
+# 1. Database: run supabase/migrations/001 to 005, in order, in the Supabase SQL Editor
 # 2. Content and demo logins
 python tools/create_dev_users.py
 python tools/seed_books.py
